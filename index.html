@@ -1005,14 +1005,20 @@ function ghostKick(){if(!GHOST.lv||!G||G.phase!=='select'||!G.cfg||!G.cfg.seats|
     const m=ghostPick(side);if(!m)return;
     G.sel=m.f;G.mv=legal(G.b,side,m.f);render();announce(`${NAMES[side]} picked <b>${fmtP(chip(G.b[m.f]))}</b>.`);
     setTimeout(function go2(){if(!G||G.turnTok!==tok||G.phase!=='select')return;if(G.paused||G.confirming){setTimeout(go2,600);return;}play(m);},rnd(1100,2000));},think*1000);}
-function ghostAnswer(cv,side,fin){GHOST.answering=true;let wait=rnd(6,11);
+function ghostAnswer(cv,side,fin){GHOST.answering=true;
   // now and then a wrong answer, like a person (only when it can afford it, except in the fair game)
   const lead=G.score[side]-G.score[1-side],p={1:.25,2:.12,3:.1,4:.06}[GHOST.lv]||0;
   const wrong=Math.random()<p&&(GHOST.lv===1||lead+wrongPts(cv.v)>=10);
-  let fR=P6(cv.R).slice(),fv=cv.v;if(wrong){const nz=fR.map((v,i)=>v?i:-1).filter(i=>i>=0);const k=nz.length?nz[Math.floor(Math.random()*nz.length)]:0;fR[k]+=Math.random()<.5?1:-1;if(Math.random()<.3)fR[k]=-fR[k];fv=ev(fR,cv.x,cv.y)*cv.mult;if(fv===cv.v)fv+=2;}const lim=limNow();if(lim)wait=Math.min(wait,Math.max(1.2,G.turnLeft-2.5));
-  const cb=(ok,why)=>{GHOST.answering=false;ROOM.typing=null;$('watchAns').classList.add('hidden');fin(ok,why);};G.calcCb=cb;ROOM.typing=null;render();
-  setTimeout(()=>{if(G&&G.calcCb===cb){ROOM.typing={step:1,poly:fmtP(fR),pts:''};roomSend(true);}},wait*550);
-  setTimeout(()=>{if(G&&G.calcCb===cb){ROOM.typing={step:2,poly:fmtP(fR),pts:fmt(fv)};roomSend(true);}},wait*850);
+  let fR=P6(cv.R).slice(),fv=cv.v;
+  // time to answer, like a person: harder captures (more terms, × or ÷, King bonus) take longer
+  const nT=P6(cv.R).filter(v=>v).length;let wait=11+2*nT+(cv.op==='×'||cv.op==='÷'?4:0)+(cv.mult>1?2:0)+rnd(-2,4);wait=Math.max(10,Math.min(26,wait));
+  if(limNow())wait=Math.min(wait,Math.max(2,G.turnLeft-3));
+  if(wrong){const nz=fR.map((v,i)=>v?i:-1).filter(i=>i>=0);const k=nz.length?nz[Math.floor(Math.random()*nz.length)]:0;fR[k]+=Math.random()<.5?1:-1;if(Math.random()<.3)fR[k]=-fR[k];fv=ev(fR,cv.x,cv.y)*cv.mult;if(fv===cv.v)fv+=2;}  const cb=(ok,why)=>{GHOST.answering=false;ROOM.typing=null;$('watchAns').classList.add('hidden');fin(ok,why);};G.calcCb=cb;ROOM.typing=null;render();
+  // type Step 1 one term at a time, pause to work out Step 2, then type the points digit by digit
+  const tl=terms(fR),show=(at,ty)=>setTimeout(()=>{if(G&&G.calcCb===cb){ROOM.typing=ty;roomSend(true);}},at*1000);
+  const s1a=wait*rnd(.18,.28),s1b=wait*.6;tl.forEach((t,k)=>{const part=[0,0,0,0,0,0];tl.slice(0,k+1).forEach(([c,i])=>part[i]=c);show(s1a+(s1b-s1a)*(tl.length>1?k/(tl.length-1):0),{step:1,poly:fmtP(part),pts:''});});
+  if(!tl.length)show(s1a,{step:1,poly:'0',pts:''});
+  const ps=fmt(fv),s2a=wait*rnd(.74,.8),s2b=wait*.92;[...ps].forEach((ch,k)=>show(s2a+(s2b-s2a)*(ps.length>1?k/(ps.length-1):0),{step:2,poly:fmtP(fR),pts:ps.slice(0,k+1)}));
   setTimeout(function go(){if(!G||G.calcCb!==cb)return;if(G.paused||G.confirming){setTimeout(go,600);return;}G.calcCb=null;cb(!wrong,wrong?'wrong':'');},wait*1000);}
 /* hard: looks several moves ahead (alpha-beta search), assuming every answer is correct */
 function searchBest(b,S,scores,ms){const r=searchRank(b,S,scores,ms);return r.length?r[0].m:null;}
