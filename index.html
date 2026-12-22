@@ -322,8 +322,8 @@ body.mirror .tools{grid-template-columns:1fr 1fr}body.mirror .tools button{font-
 .selrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.selrow label{font-size:13px;font-weight:700;display:flex;flex-direction:column;gap:4px}
 .selrow select,.tname{border:2px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:15px;background:#fff}
 .seaterr{color:#c0392b;font-weight:700;font-size:13px;margin-top:6px}
-#ghostDot{position:absolute;right:-2px;bottom:-2px;width:6px;height:6px;border-radius:50%;background:transparent}
-#ghostDot.lv1{background:rgba(255,255,255,.22)}#ghostDot.lv2{background:rgba(255,255,255,.32)}#ghostDot.lv3{background:rgba(255,255,255,.45)}#ghostDot.lv4{background:rgba(255,255,255,.6)}
+#ghostDot{position:absolute;bottom:-3px;width:6px;height:6px;border-radius:50%;background:transparent;left:0}
+#ghostDot.lv1,#ghostDot.lv2,#ghostDot.lv3,#ghostDot.lv4{background:rgba(255,255,255,.45)}#ghostDot.lv1{left:0}#ghostDot.lv2{left:9px}#ghostDot.lv3{left:15px}#ghostDot.lv4{left:30px}
 .brand .logo{position:relative;display:inline-block;cursor:default;-webkit-tap-highlight-color:transparent}
 body.client .tools,body.client .pens,body.client #againBtn,body.client #roomCard{display:none!important}
 body.online #liveBtn,body.online #liveCard{display:none!important}
