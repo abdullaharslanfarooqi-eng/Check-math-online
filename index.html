@@ -408,7 +408,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <div class="opt"><label>Turn timer (move + answer)</label><div class="tpick"><div class="seg" id="oTO"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div><div class="tctl" id="tCtl"><button type="button" class="tb" data-d="-5">−</button><input type="range" id="ttR" min="5" max="120" step="5" value="90"><button type="button" class="tb" data-d="5">+</button><b id="ttV">90 s</b></div></div><small>One timer for the whole turn, from moving to the final answer. Time runs out = −5 points and the turn passes. Not moving in time also counts as a missed turn: the 3rd missed turn loses the match. Off = no timer.</small></div>
   <div class="opt"><label>Variables</label><div class="seg" id="oV"><button data-v="1">One variable (x)</button><button data-v="2" class="on">Two variables (x and y)</button></div><small>One variable: tiles like 2x + 1. Two variables: tiles like x + y or 3y, and the landing square gives both x and y.</small></div>
   <div class="opt"><label>Your name (teacher)</label><input class="tname" id="tName" maxlength="16" value="Teacher" style="width:100%"></div>
-  <div class="opt"><label>Who plays?</label><div class="selrow"><label><span style="color:#c0392b">● Red</span><select id="seatR"></select></label><label><span style="color:#2563eb">● Blue</span><select id="seatB"></select></label></div><div class="seaterr" id="seatErr"></div><div class="ppl" id="setupPend"></div><small>Students appear here after you let them in. Everyone else watches, unless you tap 👁 next to their name in the room list to stop them watching.</small></div>
+  <div class="opt"><label>Who plays?</label><div class="seg" id="oMode" style="margin-bottom:8px"><button data-v="me" class="on">Me vs a student</button><button data-v="ss">Student vs student</button></div><div class="selrow"><label><span style="color:#c0392b">● Red</span><select id="seatR"></select></label><label><span style="color:#2563eb">● Blue</span><select id="seatB"></select></label></div><div class="seaterr" id="seatErr"></div><div class="ppl" id="setupPend"></div><small>Students appear here after you let them in. Everyone else watches. Tap 👁 next to a name in the room list to stop that student watching.</small></div>
   
   <div class="opt"><label>Check answers</label><div class="seg" id="oC"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div><small>On: players type both steps on the number pad. Off: the app calculates and shows the working.</small></div>
   <div class="opt" style="display:none"><label>Table mode (face to face)</label><div class="seg" id="oM"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div><small>On: for an iPad flat on the table between the players. Blue’s tiles, numbers, score panel and capture window turn to face Blue. Leave Off on a laptop.</small></div>
@@ -640,9 +640,9 @@ board.addEventListener('click',e=>{if(WATCH||!G||G.phase!=='select'||G.paused)re
   const p=G.b[i];if(p&&p.s===G.side){G.sel=i;G.mv=legal(G.b,G.side,i);render();
     const bl=blockedDiv(G.b,i);const note=bl.length?` <br><span style="opacity:.9">÷ capture not allowed: ${bl.map(q=>`(${fmtP(chip(p))}) ÷ (${fmtP(chip(q))})`).join(', ')} does not divide exactly.</span>`:'';
     announce((G.mv.length?`${NAMES[G.side]} picked <b>${fmtP(chip(p))}</b>. Tap a green dot to move${G.mv.some(m=>m.c>=0)?' or a red ring to capture':''}.`:`<b>${fmtP(chip(p))}</b> cannot move. Choose another tile.`)+note,bl.length?'warn':'');}});
-function animate(m,done){const fx0=PX(m.f%8)+30,fy0=PY(m.f>>3)+30,tx=PX(m.t%8)+30,ty=PY(m.t>>3)+30;$('hl').innerHTML='';const el=$('c'+m.f);$('pcs').appendChild(el);const t0=performance.now(),dist=Math.max(1,Math.abs(m.t%8-m.f%8)),dur=(m.c>=0?650:420)+(dist-1)*110;
+function animate(m,done0){let fin=false;const done=()=>{if(fin)return;fin=true;done0();};if(document.hidden){done();return;}const fx0=PX(m.f%8)+30,fy0=PY(m.f>>3)+30,tx=PX(m.t%8)+30,ty=PY(m.t>>3)+30;$('hl').innerHTML='';const el=$('c'+m.f);$('pcs').appendChild(el);const t0=performance.now(),dist=Math.max(1,Math.abs(m.t%8-m.f%8)),dur=(m.c>=0?650:420)+(dist-1)*110;
   (function st(now){const k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,lift=m.c>=0?Math.sin(Math.PI*k)*28:0;el.setAttribute('transform',`translate(${fx0+(tx-fx0)*e},${fy0+(ty-fy0)*e-lift}) scale(${1+lift/140})`);
-    if(m.c>=0&&k>.5){const c=$('c'+m.c);if(c)c.style.opacity=String(Math.max(0,1-(k-.5)*2));}if(k<1)requestAnimationFrame(st);else done();})(t0);}
+    if(m.c>=0&&k>.5){const c=$('c'+m.c);if(c)c.style.opacity=String(Math.max(0,1-(k-.5)*2));}if(k<1&&!fin)requestAnimationFrame(st);else done();})(t0);setTimeout(done,dur+300);}
 function workHTML(cv){let w=`Landing square: <b>${cv.op}</b>, x = <b>${cv.x}</b>${VARS===2?`, y = <b>${cv.y}</b>`:''} <span style="color:${TEAM[cv.s].c}">(${NAMES[cv.s]} numbers)</span><br>Step 1: ${step1Work(cv.op,cv.A,cv.B,cv.R)}<br>Step 2: ${step2Work(cv.R,cv.x,cv.y)}`;
   if(cv.mult>1)w+=`<br>King bonus: ${par(cv.base)} × ${cv.mult} = <b>${fmt(cv.v)}</b>`;return w;}
 function showLast(cv,side,mover,cap,ok,pts){const el=$('msg');el.style.setProperty('--lc',TEAM[side].c);
@@ -828,6 +828,7 @@ async function hostStart(){document.body.classList.add('online','host');$('setup
   peopleUI();roomSend(true);}
 function saveOk(){const o={};for(const k in ROOM.people)if(ROOM.people[k].ok)o[k]=ROOM.people[k].name;store.set('cm-ok-'+ROOM.id,JSON.stringify(o));}
 function hostMsg(d){if(!d||!d.id)return;const id=String(d.id).slice(0,20);let p=ROOM.people[id];
+  if(d.t==='again'&&p&&p.denied){p.denied=false;p.ok=false;p.last=Date.now();SND.capture();peopleUI();roomSend(true);return;}
   if(d.t==='hello'||d.t==='hb'){const nm=String(d.name||'').replace(/[<>&"'`]/g,'').trim().slice(0,16)||'Student';
     if(!p){p=ROOM.people[id]={name:nm,ok:false,last:Date.now(),on:true};SND.capture();peopleUI();roomSend(true);return;}
     p.last=Date.now();if(!p.on){p.on=true;peopleUI();}if(p.name!==nm&&!p.ok){p.name=nm;peopleUI();}if(d.t==='hello')roomSend(true);return;}
@@ -853,10 +854,14 @@ function pplClick(e){const a=e.target.closest('[data-ok]'),b=e.target.closest('[
     const go=()=>{p.ok=false;p.denied=true;saveOk();peopleUI();roomSend(true);};
     if(seats&&seats.includes(k)&&matchOn())askConfirm(`Remove ${p.name}?`,`${esc(p.name)} is playing in this match.`,'Remove',go,'!');else go();}}
 $('ppl').addEventListener('click',pplClick);$('setupPend')&&$('setupPend').addEventListener('click',pplClick);
-function fillSeats(){const opts=[['host',`Me (${teacherName()})`]].concat(Object.keys(ROOM.people).filter(k=>ROOM.people[k].ok).map(k=>[k,ROOM.people[k].name]));
-  [['seatR',opts],['seatB',opts.concat([['cpu','Computer']])]].forEach(([id,list],j)=>{const el=$(id);if(!el)return;const cur=el.value;
-    el.innerHTML=list.map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join('');
-    const want=list.some(o=>o[0]===cur)?cur:(j===0?'host':(list.find(o=>o[0]!=='host'&&o[0]!=='cpu')||['cpu'])[0]);el.value=want;});}
+function fillSeats(){const st=Object.keys(ROOM.people).filter(k=>ROOM.people[k].ok&&!ROOM.people[k].denied).map(k=>[k,ROOM.people[k].name]);
+  const mode=$('oMode')?val('oMode'):'me';const none=[['','No students yet']];
+  const set=(id,list,pref)=>{const el=$(id);if(!el)return;const cur=el.value;el.innerHTML=list.map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join('');
+    el.value=list.some(o=>o[0]===cur&&o[0])?cur:(pref&&list.some(o=>o[0]===pref)?pref:list[0][0]);};
+  if(mode==='me'){set('seatR',[['host',`Me (${teacherName()})`]]);$('seatR').disabled=true;set('seatB',st.length?st:none);}
+  else{$('seatR').disabled=false;set('seatR',st.length?st:none);const r=$('seatR').value;set('seatB',st.length?st:none,(st.find(o=>o[0]!==r)||[''])[0]);const o2=st.find(o=>o[0]!==r);if($('seatB').value===r&&o2)$('seatB').value=o2[0];}}
+$('seatR')&&$('seatR').addEventListener('change',()=>{const r=$('seatR').value;if($('seatB').value===r){const o=[...$('seatB').options].find(x=>x.value&&x.value!==r);if(o)$('seatB').value=o.value;}});
+$('oMode')&&$('oMode').addEventListener('click',()=>setTimeout(fillSeats,0));
 $('tName')&&$('tName').addEventListener('input',fillSeats);
 $('copyLink').onclick=()=>{const u=ROOM.url;if(!u)return;const ok=()=>{$('copyLink').textContent='Copied ✓';setTimeout(()=>$('copyLink').textContent='Copy link',1500);};
   if(navigator.clipboard)navigator.clipboard.writeText(u).then(ok,()=>{prompt('Copy this link:',u);});else prompt('Copy this link:',u);};
@@ -917,7 +922,7 @@ async function clientStart(){document.body.classList.add('online','client');ROOM
 function clientMsg(d){if(d.t==='closed'){ROOM.state=null;waitShow('The teacher closed the game','Keep this page open. It will continue when the teacher opens the game again.');return;}
   if(d.t!=='room')return;ROOM.state=d;const me=d.people.find(p=>p.id===ROOM.me);
   if(!me){$('joinSt').textContent='Asking the teacher to let you in…';roomUp({t:'hello'});return;}
-  if(me.denied){$('joinM').classList.remove('hidden');$('joinSt').innerHTML='<b style="color:#c0392b">The teacher did not let you in.</b>';$('joinBtn').disabled=true;return;}
+  if(me.denied){$('joinM').classList.remove('hidden');$('joinSt').innerHTML='<b style="color:#c0392b">The teacher has not let you in.</b><br><button class="btn ghost" id="askAgain" style="margin-top:8px">Ask again</button>';$('joinBtn').disabled=true;$('askAgain').onclick=()=>{roomUp({t:'again'});$('joinSt').textContent='Asking the teacher again…';};waitShow('Not in the room','Ask the teacher to let you in.');G=null;return;}
   if(!me.ok){$('joinM').classList.remove('hidden');$('joinSt').textContent='Waiting for the teacher to let you in…';return;}
   $('joinM').classList.add('hidden');chatUI(d.chat||[]);vsUI(d);
   if(ROOM.anim){ROOM.pending=d;return;}
@@ -968,7 +973,14 @@ $('ghostIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Ente
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function ghostKick(){if(!GHOST.lv||!G||G.phase!=='select'||!G.cfg||!G.cfg.seats||G.cfg.seats[G.side]!=='host')return;
   const tok=G.turnTok,side=G.side;
-  let think=GHOST.lv===2?rnd(5,10):rnd(4,8);const lim=limNow();if(lim)think=Math.min(think,Math.max(1.5,G.turnLeft*0.45));
+  // think like a person: quick in the opening, longer when the position gets difficult
+  G.ghostMoves=(G.ghostMoves||0)+1;const caps=legal(G.b,side).filter(x=>x.c>=0).length;
+  let threat=false;for(let i=0;i<64;i++){const q=G.b[i];if(q&&q.s===side&&attacked(G.b,i,1-side)){threat=true;break;}}
+  const endgame=count(G.b,0)+count(G.b,1)<=10,tense=(caps>=2?2:caps)+(threat?1:0)+(endgame?1:0);
+  const all=legal(G.b,side),capL=all.filter(x=>x.c>=0),obvious=capL.length===1&&capValue(G.b,capL[0]).v>0;
+  let think=all.length===1?rnd(1,2):obvious?rnd(2,4):G.ghostMoves<=3&&tense<2?rnd(1.5,3.5):tense>=2?rnd(9,18):tense===1?rnd(5,10):rnd(3,6);
+  if(Math.random()<.15)think*=.6;
+  const lim=limNow();if(lim)think=Math.max(1.5,Math.min(think,G.turnLeft-6));
   setTimeout(function go(){if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv)return;if(G.paused||G.confirming){setTimeout(go,600);return;}
     const m=GHOST.lv===2?searchBest(G.b,side,G.score,1800):chooseSmart(G.b,side);if(!m)return;
     G.sel=m.f;G.mv=legal(G.b,side,m.f);render();announce(`${NAMES[side]} picked <b>${fmtP(chip(G.b[m.f]))}</b>.`);
@@ -1027,8 +1039,8 @@ function ttVal(){return val('oTO')==='1'?+$('ttR').value:0;}
 $('ttR').addEventListener('input',()=>setTT(+$('ttR').value));
 document.querySelectorAll('#tCtl .tb').forEach(b=>b.addEventListener('click',()=>setTT(+$('ttR').value+(+b.dataset.d))));
 $('oTO').addEventListener('click',()=>setTimeout(()=>$('tCtl').classList.toggle('off',val('oTO')==='0'),0));
-$('startBtn').onclick=()=>{const sR=$('seatR').value,sB=$('seatB').value;if(sR!=='host'&&sR===sB){$('seatErr').textContent='One student cannot play both colours.';return;}$('seatErr').textContent='';initAudio();if(AC&&AC.state==='suspended')AC.resume();$('setup').classList.add('hidden');$('endM').classList.add('hidden');
-  newGame({vars:+val('oV'),lv:pickLv,cpu:sB==='cpu',check:val('oC')==='1',time:+val('oT'),turn:ttVal(),live:false,mirror:false,seats:[sR,sB],nR:seatName(sR),nB:seatName(sB)});peopleUI();};
+$('startBtn').onclick=()=>{const sR=$('seatR').value,sB=$('seatB').value;if(!sR||!sB){$('seatErr').textContent='Let a student in first (they open your room link and type their nickname).';return;}if(sR===sB){$('seatErr').textContent='Choose two different students.';return;}$('seatErr').textContent='';initAudio();if(AC&&AC.state==='suspended')AC.resume();$('setup').classList.add('hidden');$('endM').classList.add('hidden');
+  newGame({vars:+val('oV'),lv:pickLv,cpu:false,check:val('oC')==='1',time:+val('oT'),turn:ttVal(),live:false,mirror:false,seats:[sR,sB],nR:seatName(sR),nB:seatName(sB)});peopleUI();};
 $('newBtn').onclick=()=>{const go=()=>$('setup').classList.remove('hidden');if(matchOn())askConfirm('Start a new match?','The match now being played will stop and its scores will be lost.','New match',go,'⟲');else go();};
 $('oV').addEventListener('click',()=>setTimeout(()=>{if(G&&(G.phase==='idle'||G.phase==='over')){VARS=+val('oV');$('lvBadge').textContent=`Level ${LV} · ${L().name} · ${VARS===1?'x':'x, y'}`;drawStatic();render();}},0));
 $('closeSetup').onclick=()=>$('setup').classList.add('hidden');
