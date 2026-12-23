@@ -826,6 +826,7 @@ async function hostStart(){$('nfM').classList.add('hidden');document.body.classL
   if(location.protocol==='file:'){$('roomUrl').innerHTML='<b style="color:#c0392b">Open this game from its web link (GitHub Pages), not as a file, to play online.</b>';return;}
   ROOM.id=store.get('cm-room')||rid(6);store.set('cm-room',ROOM.id);
   try{const ok=JSON.parse(store.get('cm-ok-'+ROOM.id)||'{}');for(const k in ok)ROOM.people[k]={name:ok[k],ok:true,last:0};}catch(e){}
+  gameRestore();
   try{await Promise.all([loadLib(LIB.mq,()=>window.mqtt),loadLib(LIB.qr,()=>window.qrcode)]);}catch(e){$('roomUrl').innerHTML='<b style="color:#c0392b">No internet: the online room could not start.</b>';return;}
   let r;try{r=await mqConnect();}catch(e){$('roomUrl').innerHTML='<b style="color:#c0392b">Could not reach the online server. Check the internet and reload.</b><br><small>'+esc(e.message)+'</small>';return;}
   ROOM.c=r.c;ROOM.bi=r.bi;ROOM.url=location.origin+location.pathname+'?room='+ROOM.id+'&s='+r.bi;
@@ -1084,6 +1085,21 @@ function ghostHint(){const h=GHOST.hint;if(!h||!GHOST.tap||!GHOST.lv||!G||G.turn
 {const _p0=play;play=function(m){if(G&&G.cfg&&G.cfg.seats&&G.turnT0){const who=G.cfg.seats[G.side];
     if(who&&who!=='host'){const s=(Date.now()-G.turnT0)/1000;if(s>0.8&&s<90){const a=GHOST.times[who]||(GHOST.times[who]=[]);a.push(s);if(a.length>8)a.shift();}}}
   GHOST.hint=null;return _p0(m);};}
+
+/* the teacher's match survives a page refresh: saved on this device at every turn and every few seconds */
+const GKEYS=['b','side','score','caps','cfg','log','matchLeft','lastWork','miss','st','capHist','ghostMoves'];
+function gameSave(){if(ROOM.role!=='host'||!ROOM.id||!G||!G.cfg||!G.cfg.seats||G.phase!=='select')return;
+  const g={};GKEYS.forEach(k=>{if(G[k]!==undefined)g[k]=G[k];});g.msg=$('msg').innerHTML;
+  store.set('cm-game-'+ROOM.id,JSON.stringify({t:Date.now(),g,chat:ROOM.chat||[],ghost:{lv:GHOST.lv,tap:GHOST.tap,times:GHOST.times}}));}
+function gameRestore(){let s;try{s=JSON.parse(store.get('cm-game-'+ROOM.id)||'null');}catch(e){s=null;}
+  if(!s||!s.g||!s.g.cfg||Date.now()-s.t>6*3600e3)return;
+  try{newGame(s.g.cfg);Object.assign(G,s.g);delete G.msg;$('msg').innerHTML=s.g.msg||$('msg').innerHTML;
+    ROOM.chat=s.chat||[];chatUI(ROOM.chat);GHOST.lv=s.ghost.lv||0;GHOST.tap=!!s.ghost.tap;GHOST.times=s.ghost.times||{};ghostModeUI();
+    $('setup').classList.add('hidden');G.paused=true;startTurn(true);peopleUI();capHistUI(G.capHist||[]);render();
+    announce('Match restored after the page reloaded. Tap <b>▶ Resume</b> when you are ready.');}catch(e){store.set('cm-game-'+ROOM.id,'');}}
+{const _s1=startTurn;startTurn=function(f){const r=_s1(f);gameSave();return r;};}
+{const _f1=finish;finish=function(...a){const r=_f1(...a);if(ROOM.role==='host'&&ROOM.id)store.set('cm-game-'+ROOM.id,'');return r;};}
+setInterval(gameSave,3000);
 
 /* "Are you sure?" box: protects buttons that are easy to tap by mistake */
 let confFn=null;
