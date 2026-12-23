@@ -927,7 +927,7 @@ function roomUp(o){if(!ROOM.c)return;o.id=ROOM.me;o.name=ROOM.name;try{ROOM.c.pu
 function mySeatTurn(){if(!G||!G.cfg||!G.cfg.seats)return ROOM.role!=='client';const o=G.cfg.seats[G.side];
   if(ROOM.role==='client')return o===ROOM.me;return o==='host'&&!GHOST.lv;}
 function waitShow(h,p){if(!h){$('waitOv').classList.add('hidden');return;}$('waitH').textContent=h;$('waitP').textContent=p||'';$('waitOv').classList.remove('hidden');}
-function notFound(h,p){$('joinM').classList.add('hidden');$('nfH').textContent=h||'Game not found';$('nfP').textContent=p||'';$('nfM').classList.remove('hidden');}
+function notFound(h,p){$('joinM').classList.add('hidden');$('nfH').textContent=h||'Page not found';$('nfP').textContent=p||'';$('nfM').classList.remove('hidden');}
 async function clientStart(){document.body.classList.add('online','client');ROOM.id=ROOM_ID_Q;$('setup').classList.add('hidden');
   ROOM.me=store.get('cm-id-'+ROOM.id)||rid(10);store.set('cm-id-'+ROOM.id,ROOM.me);ROOM.valid=false;ROOM.joined=false;
   $('joinName').value=store.get('cm-name')||'';waitShow('Opening the game…','Please wait.');announce('Opening the game…');
