@@ -323,7 +323,7 @@ body.mirror .tools{grid-template-columns:1fr 1fr}body.mirror .tools button{font-
 .selrow select,.tname{border:2px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:15px;background:#fff}
 .seaterr{color:#c0392b;font-weight:700;font-size:13px;margin-top:6px}
 #ghostDot{position:absolute;bottom:-4px;width:8px;height:8px;border-radius:50%;background:transparent;left:0}
-#ghostDot.lv1,#ghostDot.lv2,#ghostDot.lv3,#ghostDot.lv4{background:rgba(255,255,255,.8)}#ghostDot.lv1{left:0}#ghostDot.lv2{left:9px}#ghostDot.lv3{left:14px}#ghostDot.lv4{left:28px}
+#ghostDot.lv1,#ghostDot.lv2,#ghostDot.lv3,#ghostDot.lv4{background:rgba(255,255,255,.8)}#ghostDot.lv1{left:0}#ghostDot.lv2{left:9px}#ghostDot.lv3{left:14px}#ghostDot.lv4{left:28px}#ghostDot.lv1::after,#ghostDot.lv2::after,#ghostDot.lv3::after,#ghostDot.lv4::after{content:"";position:absolute;inset:-8px;cursor:pointer}#ghostDot.tap{background:transparent!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85)}#ghostMode{display:flex;gap:6px;margin:10px 0 2px}#ghostMode button{flex:1;padding:8px 6px;border-radius:10px;border:1.5px solid #cfd8e3;background:#fff;color:#334;font-weight:700;font-size:14px}#ghostMode button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .brand .logo{position:relative;display:inline-block;cursor:default;-webkit-tap-highlight-color:transparent}
 body.client .tools,body.client .pens,body.client #againBtn,body.client #roomCard{display:none!important}
 body.online #liveBtn,body.online #liveCard{display:none!important}
@@ -435,7 +435,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 <div class="modal hidden" id="joinM" style="z-index:85"><div class="joinbox"><h2 style="margin:0">Join the CheckMath game</h2><p style="color:var(--muted);margin:6px 0 0">Type your <b>real nickname</b>, so the teacher knows who you are. The teacher will let you in.</p>
   <input id="joinName" maxlength="16" placeholder="Your real nickname"><button class="btn primary" style="width:100%;font-size:17px;padding:13px" id="joinBtn">Join</button><div class="st" id="joinSt"></div></div></div>
 <!-- teacher only: settings code -->
-<div class="modal hidden" id="ghostM" style="z-index:86"><div class="joinbox" id="ghostBox"><h2 style="margin:0">Settings code</h2><input id="ghostIn" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"><div class="cbtns"><button id="ghostNo">Cancel</button><button id="ghostOk" style="background:var(--navy)">OK</button></div></div></div>
+<div class="modal hidden" id="ghostM" style="z-index:86"><div class="joinbox" id="ghostBox"><h2 style="margin:0">Settings code</h2><input id="ghostIn" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"><div id="ghostMode"><button id="gmAuto" class="on">Auto</button><button id="gmTap">I tap</button></div><div class="cbtns"><button id="ghostNo">Cancel</button><button id="ghostOk" style="background:var(--navy)">OK</button></div></div></div>
 
 <!-- are you sure? -->
 <div class="modal hidden" id="confM" style="z-index:80"><div class="cbox"><div class="cic" id="confIc">?</div><h3 id="confT"></h3><p id="confP"></p><div class="cbtns"><button id="confNo">Cancel</button><button id="confYes">Yes</button></div></div></div>
@@ -982,12 +982,16 @@ function clientApply(d){const g=d.game;
 
 /* ---------- the teacher's secret computer player ----------
    Tap the crown logo 3 times → settings code: 12 = medium, 123 = hard, 0 = off. */
-const GHOST={lv:0,answering:false,taps:[]};
+const GHOST={lv:0,answering:false,taps:[],tap:false,hint:null,times:{}};
 $('logo').addEventListener('click',()=>{if(ROOM.role!=='host')return;const now=Date.now();GHOST.taps=GHOST.taps.filter(t=>now-t<1300);GHOST.taps.push(now);
-  if(GHOST.taps.length>=3){GHOST.taps=[];$('ghostIn').value='';$('ghostM').classList.remove('hidden');setTimeout(()=>$('ghostIn').focus(),50);}});
-function ghostSet(){const v=$('ghostIn').value.trim();const lv=['0','1','2','3','4'].includes(v)?+v:-1;
+  if(GHOST.taps.length>=3){GHOST.taps=[];$('ghostIn').value='';ghostModeUI();$('ghostM').classList.remove('hidden');setTimeout(()=>$('ghostIn').focus(),50);}});
+function ghostModeUI(){$('gmAuto').classList.toggle('on',!GHOST.tap);$('gmTap').classList.toggle('on',GHOST.tap);$('ghostDot').className=(GHOST.lv?'lv'+GHOST.lv:'')+(GHOST.tap&&GHOST.lv?' tap':'');}
+function ghostMode(t){if(GHOST.tap===t)return;GHOST.tap=t;GHOST.hint=null;ghostModeUI();if(G&&G.phase==='select'){render();ghostKick();}}
+$('gmAuto').onclick=()=>ghostMode(false);
+$('ghostDot').addEventListener('click',e=>{if(ROOM.role!=='host'||!GHOST.lv)return;e.stopPropagation();ghostMode(!GHOST.tap);});$('gmTap').onclick=()=>ghostMode(true);
+function ghostSet(){const v=$('ghostIn').value.trim();if(v===''){$('ghostM').classList.add('hidden');return;}const lv=['0','1','2','3','4'].includes(v)?+v:-1;
   if(lv<0){$('ghostBox').classList.add('shake');setTimeout(()=>$('ghostBox').classList.remove('shake'),400);$('ghostIn').value='';return;}
-  GHOST.lv=lv;$('ghostDot').className=lv?'lv'+lv:'';$('ghostM').classList.add('hidden');ghostKick();}
+  GHOST.lv=lv;GHOST.hint=null;ghostModeUI();$('ghostM').classList.add('hidden');ghostKick();}
 $('ghostOk').onclick=ghostSet;$('ghostNo').onclick=()=>$('ghostM').classList.add('hidden');
 $('ghostIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ghostSet();});
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -1000,7 +1004,16 @@ function ghostKick(){if(!GHOST.lv||!G||G.phase!=='select'||!G.cfg||!G.cfg.seats|
   const obvious=capL.length===1&&capValue(G.b,capL[0]).v>0;
   let think=all.length===1?rnd(1.5,2.5):obvious?rnd(2.5,4.5):G.ghostMoves<=3&&tense<2?rnd(2.5,4.5):tense>=2?rnd(8,14):tense===1?rnd(6,11):rnd(4,8);
   if(Math.random()<.1)think*=.75;
+  // match the student's own pace (their average time per move), still quicker for obvious moves and slower when tense
+  const opp=G.cfg.seats[1-side],ts=GHOST.times[opp]||[];
+  if(ts.length>=2){const avg=ts.reduce((a,b)=>a+b,0)/ts.length;let s=avg*rnd(.75,1.25);
+    if(all.length===1)s=Math.min(s,rnd(1.5,3));else if(obvious)s*=.6;else if(tense>=2)s*=1.2;else if(G.ghostMoves<=3)s*=.8;
+    think=Math.max(all.length===1?1.5:3,Math.min(40,s))-1.5;think=Math.max(1.5,think);}
   const lim=limNow();if(lim)think=Math.max(1.5,Math.min(think,G.turnLeft-6));
+  if(GHOST.tap){ // the teacher plays it: show the computer's move on the teacher's screen only
+    GHOST.hint=null;setTimeout(()=>{if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv||!GHOST.tap)return;const m=ghostPick(side);if(!m)return;GHOST.hint={tok,m};render();
+      (function safe(){if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv||!GHOST.tap)return;
+        if(lim&&!G.paused&&!G.confirming&&G.turnLeft<=5){GHOST.hint=null;play(m);return;}setTimeout(safe,500);})();},rnd(300,700));return;}
   setTimeout(function go(){if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv)return;if(G.paused||G.confirming){setTimeout(go,600);return;}
     const m=ghostPick(side);if(!m)return;
     G.sel=m.f;G.mv=legal(G.b,side,m.f);render();announce(`${NAMES[side]} picked <b>${fmtP(chip(G.b[m.f]))}</b>.`);
@@ -1050,6 +1063,17 @@ function ghostPick(S){const lv=GHOST.lv,lead=G.score[S]-G.score[1-S];
   const final=(G.cfg.time>0&&G.matchLeft<150)||count(G.b,0)+count(G.b,1)<=10;
   if(lead<lo||(final&&lead<target+4))return best.m;
   return aim(target);}
+
+/* hint on the teacher's screen only (never sent to students) */
+function ghostHint(){const h=GHOST.hint;if(!h||!GHOST.tap||!GHOST.lv||!G||G.turnTok!==h.tok||G.phase!=='select'||ROOM.role!=='host')return;
+  const f=h.m.f,t=h.m.t,dot=(i,r)=>`<circle cx="${PX(i%8)+CS-9}" cy="${PY(i>>3)+CS-9}" r="${r}" fill="rgba(255,255,255,.75)" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`;
+  $('hl').insertAdjacentHTML('beforeend',dot(f,4.5)+dot(t,4.5)+`<circle cx="${PX(t%8)+CS-9}" cy="${PY(t>>3)+CS-9}" r="1.8" fill="rgba(0,0,0,.55)"/>`);}
+{const _r0=render;render=function(){_r0();ghostHint();};}
+/* remember how long each student takes per move */
+{const _s0=startTurn;startTurn=function(f){const r=_s0(f);if(G)G.turnT0=Date.now();return r;};}
+{const _p0=play;play=function(m){if(G&&G.cfg&&G.cfg.seats&&G.turnT0){const who=G.cfg.seats[G.side];
+    if(who&&who!=='host'){const s=(Date.now()-G.turnT0)/1000;if(s>0.8&&s<90){const a=GHOST.times[who]||(GHOST.times[who]=[]);a.push(s);if(a.length>8)a.shift();}}}
+  GHOST.hint=null;return _p0(m);};}
 
 /* "Are you sure?" box: protects buttons that are easy to tap by mistake */
 let confFn=null;
