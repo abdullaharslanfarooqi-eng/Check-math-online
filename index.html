@@ -432,7 +432,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <button class="btn ghost" id="liveOff" style="margin-top:10px">Turn live view off</button></div></div>
 
 <!-- student: join with a name -->
-<div class="modal hidden" id="joinM" style="z-index:85"><div class="joinbox"><h2 style="margin:0">Join the CheckMath game</h2><p style="color:var(--muted);margin:6px 0 0">Type your <b>real nickname</b>, so the teacher knows who you are. The teacher will let you in.</p>
+<div class="modal hidden" id="nfM" style="z-index:999;background:#fff"><div style="text-align:center;color:#8a94a3;font:600 20px system-ui,sans-serif"><div id="nfH">Game not found</div><div id="nfP" style="font-weight:400;font-size:15px;margin-top:6px"></div></div></div><div class="modal hidden" id="joinM" style="z-index:85"><div class="joinbox"><h2 style="margin:0">Join the CheckMath game</h2><p style="color:var(--muted);margin:6px 0 0">Type your <b>real nickname</b>, so the teacher knows who you are. The teacher will let you in.</p>
   <input id="joinName" maxlength="16" placeholder="Your real nickname"><button class="btn primary" style="width:100%;font-size:17px;padding:13px" id="joinBtn">Join</button><div class="st" id="joinSt"></div></div></div>
 <!-- teacher only: settings code -->
 <div class="modal hidden" id="ghostM" style="z-index:86"><div class="joinbox" id="ghostBox"><h2 style="margin:0">Settings code</h2><input id="ghostIn" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"><div id="ghostMode"><button id="gmAuto" class="on">Auto</button><button id="gmTap">I tap</button></div><div class="cbtns"><button id="ghostNo">Cancel</button><button id="ghostOk" style="background:var(--navy)">OK</button></div></div></div>
@@ -833,10 +833,11 @@ async function hostStart(){document.body.classList.add('online','host');$('setup
   r.c.on('message',(tp,msg)=>{let d;try{d=JSON.parse(msg.toString());}catch(e){return;}hostMsg(d);});
   $('roomQR').innerHTML=qrSVG(ROOM.url);$('roomUrl').textContent=ROOM.url;
   setInterval(()=>{const now=Date.now();let ch=false;for(const k in ROOM.people){const p=ROOM.people[k];const on=now-p.last<30000;if(p.on!==on){p.on=on;ch=true;}}if(ch)peopleUI();roomSend(true);},2500);
-  window.addEventListener('beforeunload',()=>{try{r.c.publish(RT()+'/state',JSON.stringify({t:'closed'}),{retain:true});}catch(e){}});
+  setInterval(()=>roomSend(true),5000); // 'still here' signal for students
+  window.addEventListener('beforeunload',()=>{if(ROOM.leaving)return;try{r.c.publish(RT()+'/state',JSON.stringify({t:'closed'}),{retain:true});}catch(e){}});
   peopleUI();roomSend(true);}
 function saveOk(){const o={};for(const k in ROOM.people)if(ROOM.people[k].ok)o[k]=ROOM.people[k].name;store.set('cm-ok-'+ROOM.id,JSON.stringify(o));}
-function hostMsg(d){if(!d||!d.id)return;const id=String(d.id).slice(0,20);let p=ROOM.people[id];
+function hostMsg(d){if(!d||!d.id)return;if(d.t==='ping'){roomSend(true);return;}const id=String(d.id).slice(0,20);let p=ROOM.people[id];
   if(d.t==='again'&&p&&p.denied){p.denied=false;p.ok=false;p.last=Date.now();SND.capture();peopleUI();roomSend(true);return;}
   if(d.t==='hello'||d.t==='hb'){const nm=String(d.name||'').replace(/[<>&"'`]/g,'').trim().slice(0,16)||'Student';
     if(!p){p=ROOM.people[id]={name:nm,ok:false,last:Date.now(),on:true};SND.capture();peopleUI();roomSend(true);return;}
@@ -877,7 +878,7 @@ $('copyLink').onclick=()=>{const u=ROOM.url;if(!u)return;const ok=()=>{$('copyLi
   if(navigator.clipboard)navigator.clipboard.writeText(u).then(ok,()=>{prompt('Copy this link:',u);});else prompt('Copy this link:',u);};
 $('roomQR').onclick=()=>{if(!ROOM.url)return;$('liveBig').innerHTML=qrSVG(ROOM.url);$('liveLink').textContent=ROOM.url;$('liveStat').textContent='Students: scan to join';$('liveStat').classList.remove('err');
   document.querySelector('#liveM h2').textContent='Join the game';document.querySelector('#liveM .lsub').textContent='Scan with a phone or iPad camera, or open the link.';$('liveOff').style.display='none';$('liveM').classList.remove('hidden');};
-$('newRoom').onclick=()=>askConfirm('Make a new room link?','The old link will stop working. Students will need the new link.','New link',()=>{try{ROOM.c&&ROOM.c.publish(RT()+'/state',JSON.stringify({t:'closed'}),{retain:true});}catch(e){}store.set('cm-room',rid(6));location.reload();},'⟲');
+$('newRoom').onclick=()=>askConfirm('Make a new room link?','The old link will stop working. Students will need the new link.','New link',()=>{const go=()=>{store.set('cm-room',rid(6));ROOM.leaving=true;location.reload();};try{if(ROOM.c&&ROOM.c.connected){ROOM.c.publish(RT()+'/state',JSON.stringify({t:'gone'}),{retain:true,qos:1},()=>go());setTimeout(go,1500);}else go();}catch(e){go();}},'⟲');
 $('hideBtn').onclick=()=>{ROOM.hide=!ROOM.hide;$('hideBtn').classList.toggle('on',ROOM.hide);$('hideBtn').textContent=ROOM.hide?'🙈 Hidden from all watchers':'👁 Watchers can see the game';roomSend(true);};
 // live typing: the answerer's boxes are shown to everyone while they type
 if(ROOM.role==='host'){window.onCalcTyping=t=>{ROOM.typing=t;roomSend(true);};
@@ -926,19 +927,28 @@ function roomUp(o){if(!ROOM.c)return;o.id=ROOM.me;o.name=ROOM.name;try{ROOM.c.pu
 function mySeatTurn(){if(!G||!G.cfg||!G.cfg.seats)return ROOM.role!=='client';const o=G.cfg.seats[G.side];
   if(ROOM.role==='client')return o===ROOM.me;return o==='host'&&!GHOST.lv;}
 function waitShow(h,p){if(!h){$('waitOv').classList.add('hidden');return;}$('waitH').textContent=h;$('waitP').textContent=p||'';$('waitOv').classList.remove('hidden');}
+function notFound(h,p){$('joinM').classList.add('hidden');$('nfH').textContent=h||'Game not found';$('nfP').textContent=p||'';$('nfM').classList.remove('hidden');}
 async function clientStart(){document.body.classList.add('online','client');ROOM.id=ROOM_ID_Q;$('setup').classList.add('hidden');
-  ROOM.me=store.get('cm-id-'+ROOM.id)||rid(10);store.set('cm-id-'+ROOM.id,ROOM.me);
-  $('joinName').value=store.get('cm-name')||'';$('joinM').classList.remove('hidden');waitShow('Join the game','Type your name to join.');announce('Type your name to join the game.');
-  const go=async()=>{const nm=$('joinName').value.replace(/[<>&"'`]/g,'').trim().slice(0,16);if(!nm){$('joinName').classList.add('shake');setTimeout(()=>$('joinName').classList.remove('shake'),400);return;}
-    ROOM.name=nm;store.set('cm-name',nm);initAudio();$('joinBtn').disabled=true;$('joinSt').textContent='Connecting…';
-    try{await loadLib(LIB.mq,()=>window.mqtt);}catch(e){$('joinSt').textContent='No internet. Check the connection and try again.';$('joinBtn').disabled=false;return;}
-    const s=+(QS2.get('s')||0);let r;try{r=await mqConnect(BROKERS[s]?s:0);}catch(e){$('joinSt').textContent='Could not connect ('+e.message+'). Try again.';$('joinBtn').disabled=false;return;}
-    ROOM.c=r.c;r.c.subscribe(RT()+'/state');r.c.on('connect',()=>{r.c.subscribe(RT()+'/state');roomUp({t:'hello'});});
-    r.c.on('message',(tp,msg)=>{let d;try{d=JSON.parse(msg.toString());}catch(e){return;}clientMsg(d);});
-    roomUp({t:'hello'});setInterval(()=>roomUp({t:'hb'}),8000);$('joinSt').textContent='Asking the teacher to let you in…';
-    setTimeout(()=>{if(!ROOM.state)$('joinSt').textContent='The teacher is not online yet. Keep this page open.';},8000);};
+  ROOM.me=store.get('cm-id-'+ROOM.id)||rid(10);store.set('cm-id-'+ROOM.id,ROOM.me);ROOM.valid=false;ROOM.joined=false;
+  $('joinName').value=store.get('cm-name')||'';waitShow('Opening the game…','Please wait.');announce('Opening the game…');
+  notFound('','');
+  try{await loadLib(LIB.mq,()=>window.mqtt);}catch(e){notFound('No internet connection','');return;}
+  const s=+(QS2.get('s')||0);let r;try{r=await mqConnect(BROKERS[s]?s:0);}catch(e){notFound('No internet connection','');return;}
+  ROOM.c=r.c;const ping=()=>{if(!ROOM.valid)roomUp({t:'ping'});};
+  r.c.subscribe(RT()+'/state');r.c.on('connect',()=>{r.c.subscribe(RT()+'/state');if(ROOM.joined)roomUp({t:'hello'});else ping();});
+  r.c.on('message',(tp,msg,pk)=>{let d;try{d=JSON.parse(msg.toString());}catch(e){return;}if(pk&&pk.retain===false)ROOM.lastLive=Date.now();
+    if(d.t==='closed'){ROOM.valid=false;ROOM.state=null;G=null;notFound();ping();return;}
+    if(d.t==='gone'){ROOM.valid=false;ROOM.joined=false;ROOM.state=null;G=null;notFound();return;}
+    if(!ROOM.valid){if(d.t==='room'&&pk&&pk.retain===false){ROOM.valid=true;$('nfM').classList.add('hidden');if(ROOM.joined){roomUp({t:'hello'});clientMsg(d);return;}$('joinM').classList.remove('hidden');waitShow('Join the game','Type your name to join.');announce('Type your name to join the game.');}return;}
+    if(ROOM.joined)clientMsg(d);});
+  ping();setInterval(()=>{if(!ROOM.valid)ping();},4000);
+  setInterval(()=>{if(ROOM.valid&&Date.now()-(ROOM.lastLive||0)>16000){ROOM.valid=false;ROOM.state=null;G=null;notFound();ping();}},2000);
+  setTimeout(()=>{if(!ROOM.valid)notFound();},7000);
+  const go=()=>{const nm=$('joinName').value.replace(/[<>&"'`]/g,'').trim().slice(0,16);if(!nm){$('joinName').classList.add('shake');setTimeout(()=>$('joinName').classList.remove('shake'),400);return;}
+    ROOM.name=nm;store.set('cm-name',nm);initAudio();$('joinBtn').disabled=true;ROOM.joined=true;
+    roomUp({t:'hello'});setInterval(()=>roomUp({t:'hb'}),8000);$('joinSt').textContent='Asking the teacher to let you in…';};
   $('joinBtn').onclick=go;$('joinName').addEventListener('keydown',e=>{if(e.key==='Enter')go();});}
-function clientMsg(d){if(d.t==='closed'){ROOM.state=null;waitShow('The teacher closed the game','Keep this page open. It will continue when the teacher opens the game again.');return;}
+function clientMsg(d){if(d.t==='closed'){ROOM.state=null;notFound();return;}
   if(d.t!=='room')return;ROOM.state=d;const me=d.people.find(p=>p.id===ROOM.me);
   if(!me){$('joinSt').textContent='Asking the teacher to let you in…';roomUp({t:'hello'});return;}
   if(me.denied){$('joinM').classList.remove('hidden');$('joinSt').innerHTML='<b style="color:#c0392b">The teacher has not let you in.</b><br><button class="btn ghost" id="askAgain" style="margin-top:8px">Ask again</button>';$('joinBtn').disabled=true;$('askAgain').onclick=()=>{roomUp({t:'again'});$('joinSt').textContent='Asking the teacher again…';};waitShow('Not in the room','Ask the teacher to let you in.');G=null;return;}
