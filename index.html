@@ -432,7 +432,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <button class="btn ghost" id="liveOff" style="margin-top:10px">Turn live view off</button></div></div>
 
 <!-- student: join with a name -->
-<div class="modal hidden" id="nfM" style="z-index:999;background:#fff"><div style="text-align:center;color:#8a94a3;font:600 20px system-ui,sans-serif"><div id="nfH">Game not found</div><div id="nfP" style="font-weight:400;font-size:15px;margin-top:6px"></div></div></div><div class="modal hidden" id="joinM" style="z-index:85"><div class="joinbox"><h2 style="margin:0">Join the CheckMath game</h2><p style="color:var(--muted);margin:6px 0 0">Type your <b>real nickname</b>, so the teacher knows who you are. The teacher will let you in.</p>
+<div class="modal" id="nfM" style="z-index:999;background:#fff"><div style="text-align:center;color:#8a94a3;font:600 20px system-ui,sans-serif"><div id="nfH"></div><div id="nfP" style="font-weight:400;font-size:15px;margin-top:6px"></div></div><script>if(!/[?&](room|watch)=/.test(location.search))document.getElementById('nfM').classList.add('hidden');</script></div><div class="modal hidden" id="joinM" style="z-index:85"><div class="joinbox"><h2 style="margin:0">Join the CheckMath game</h2><p style="color:var(--muted);margin:6px 0 0">Type your <b>real nickname</b>, so the teacher knows who you are. The teacher will let you in.</p>
   <input id="joinName" maxlength="16" placeholder="Your real nickname"><button class="btn primary" style="width:100%;font-size:17px;padding:13px" id="joinBtn">Join</button><div class="st" id="joinSt"></div></div></div>
 <!-- teacher only: settings code -->
 <div class="modal hidden" id="ghostM" style="z-index:86"><div class="joinbox" id="ghostBox"><h2 style="margin:0">Settings code</h2><input id="ghostIn" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"><div id="ghostMode"><button id="gmAuto" class="on">Auto</button><button id="gmTap">I tap</button></div><div class="cbtns"><button id="ghostNo">Cancel</button><button id="ghostOk" style="background:var(--navy)">OK</button></div></div></div>
@@ -822,7 +822,7 @@ function seatName(s){if(s==='host')return teacherName();if(s==='cpu')return'Blue
 function seatLabel(s){if(s==='host')return'the teacher';if(s==='cpu')return'the computer';const p=ROOM.people[s];return p?p.name:'a student';}
 
 /* ---------- teacher (host) ---------- */
-async function hostStart(){document.body.classList.add('online','host');$('setup').classList.add('hidden');announce('Share the room link with your students. Let them in, then tap <b>⟲ New match</b>.');fillSeats();ROOM.chatReady=true;chatUI([]);vsUI(null);
+async function hostStart(){$('nfM').classList.add('hidden');document.body.classList.add('online','host');$('setup').classList.add('hidden');announce('Share the room link with your students. Let them in, then tap <b>⟲ New match</b>.');fillSeats();ROOM.chatReady=true;chatUI([]);vsUI(null);
   if(location.protocol==='file:'){$('roomUrl').innerHTML='<b style="color:#c0392b">Open this game from its web link (GitHub Pages), not as a file, to play online.</b>';return;}
   ROOM.id=store.get('cm-room')||rid(6);store.set('cm-room',ROOM.id);
   try{const ok=JSON.parse(store.get('cm-ok-'+ROOM.id)||'{}');for(const k in ok)ROOM.people[k]={name:ok[k],ok:true,last:0};}catch(e){}
