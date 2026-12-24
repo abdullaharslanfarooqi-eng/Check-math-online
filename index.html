@@ -859,10 +859,10 @@ function peopleUI(){if(ROOM.role!=='host')return;const seats=seatsNow();const id
   const wait=ids.filter(k=>!ROOM.people[k].ok),inn=ids.filter(k=>ROOM.people[k].ok);
   const role=k=>seats&&seats[0]===k?'<span class="tag" style="background:#fbe7e5;color:#a8322a">Red</span>':seats&&seats[1]===k?'<span class="tag" style="background:#e3ecfd;color:#1f4fb8">Blue</span>':'<span class="tag">watching</span>';
   $('ppl').innerHTML=(wait.map(k=>`<div class="p wait"><span class="nm">${esc(ROOM.people[k].name)}</span><button class="ok" data-ok="${k}">Let in</button><button class="no" data-no="${k}">✕</button></div>`).join('')+
-    inn.map(k=>{const P=ROOM.people[k],pl=seats&&seats.includes(k);return`<div class="p ${P.on?'':'off'}"><span class="nm">${P.on?'🟢':'⚪'} ${esc(P.name)}</span>${role(k)}${pl?'':`<button class="eye ${P.nowatch?'blk':''}" data-eye="${k}" title="Can this student watch?">${P.nowatch?'🚫':'👁'}</button>`}<button class="no" data-no="${k}" title="Remove">✕</button></div>`;}).join(''))||'<div style="color:var(--muted);font-size:13px">No students yet. Send them the link.</div>';
+    inn.map(k=>{const P=ROOM.people[k],pl=seats&&seats.includes(k);return`<div class="p ${P.on?'':'off'}"><span class="nm">${P.on?'🟢':'⚪'} ${esc(P.name)}</span>${role(k)}${!pl&&seats&&matchOn()?[0,1].filter(i=>seats[i]!=='host').map(i=>`<button class="ok" data-seat="${k}" data-i="${i}" title="Make this student a player">▶ ${i?'Blue':'Red'}</button>`).join(''):''}${pl?'':`<button class="eye ${P.nowatch?'blk':''}" data-eye="${k}" title="Can this student watch?">${P.nowatch?'🚫':'👁'}</button>`}<button class="no" data-no="${k}" title="Remove">✕</button></div>`;}).join(''))||'<div style="color:var(--muted);font-size:13px">No students yet. Send them the link.</div>';
   const sp=$('setupPend');if(sp)sp.innerHTML=wait.map(k=>`<div class="p wait"><span class="nm">${esc(ROOM.people[k].name)}</span><button class="ok" data-ok="${k}">Let in</button><button class="no" data-no="${k}">✕</button></div>`).join('');
   fillSeats();}
-function pplClick(e){const a=e.target.closest('[data-ok]'),b=e.target.closest('[data-no]'),c=e.target.closest('[data-eye]');
+function pplClick(e){const s=e.target.closest('[data-seat]');if(s){seatSwap(s.dataset.seat,+s.dataset.i);return;}const a=e.target.closest('[data-ok]'),b=e.target.closest('[data-no]'),c=e.target.closest('[data-eye]');
   if(c){const p=ROOM.people[c.dataset.eye];if(p){p.nowatch=!p.nowatch;peopleUI();roomSend(true);}return;}
   if(a){const p=ROOM.people[a.dataset.ok];if(p){p.ok=true;saveOk();pushChat({n:'',x:`${p.name} joined the room.`,sys:1});peopleUI();roomSend(true);}}
   if(b){const k=b.dataset.no,p=ROOM.people[k];if(!p)return;const seats=seatsNow();
@@ -1114,6 +1114,14 @@ function seatTakeover(id,nm){if(!G||!G.cfg||!G.cfg.seats||G.phase==='over')retur
     try{saveOk();}catch(e){}peopleUI();try{gameSave();}catch(e){}render();roomSend(true);
     announce(`<b>${esc(old.name)}</b> is back and has their seat again.`);return true;}
   return false;}
+
+/* put a watcher into a player seat; the student who had it watches instead */
+function seatSwap(k,i){const P=ROOM.people[k];if(!P||!G||!G.cfg||!G.cfg.seats)return;const old=G.cfg.seats[i],on=old&&ROOM.people[old]?ROOM.people[old].name:NAMES[i];
+  askConfirm(`Put ${P.name} in as ${i?'Blue':'Red'}?`,`${esc(P.name)} plays from now on. ${esc(on)} watches instead. Scores stay the same.`,'Swap',()=>{
+    G.cfg.seats[i]=k;NAMES[i]=P.name;if(i)G.cfg.nB=P.name;else G.cfg.nR=P.name;P.nowatch=false;
+    if(ROOM.calc&&ROOM.calc.to===old)ROOM.calc.to=k;
+    pushChat({n:'',x:`${P.name} now plays ${i?'Blue':'Red'}.`,sys:1});peopleUI();render();try{gameSave();}catch(e){}roomSend(true);
+    announce(`<b>${esc(P.name)}</b> now plays ${i?'Blue':'Red'}.`);},'⇄');}
 
 /* "Are you sure?" box: protects buttons that are easy to tap by mistake */
 let confFn=null;
