@@ -834,7 +834,9 @@ async function hostStart(){$('nfM').classList.add('hidden');document.body.classL
   r.c.on('message',(tp,msg)=>{let d;try{d=JSON.parse(msg.toString());}catch(e){return;}hostMsg(d);});
   $('roomQR').innerHTML=qrSVG(ROOM.url);$('roomUrl').textContent=ROOM.url;
   setInterval(()=>{const now=Date.now();let ch=false;for(const k in ROOM.people){const p=ROOM.people[k];const on=now-p.last<30000;if(p.on!==on){p.on=on;ch=true;}}if(ch)peopleUI();roomSend(true);},2500);
-  setInterval(()=>roomSend(true),5000); // 'still here' signal for students
+  // 'still here' signal for students. A worker timer keeps going when this tab is in the background.
+  try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(1),5000)'],{type:'text/javascript'})));w.onmessage=()=>roomSend(true);}catch(e){setInterval(()=>roomSend(true),5000);}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)roomSend(true);});
   window.addEventListener('beforeunload',()=>{if(ROOM.leaving)return;try{r.c.publish(RT()+'/state',JSON.stringify({t:'closed'}),{retain:true});}catch(e){}});
   peopleUI();roomSend(true);}
 function saveOk(){const o={};for(const k in ROOM.people)if(ROOM.people[k].ok)o[k]=ROOM.people[k].name;store.set('cm-ok-'+ROOM.id,JSON.stringify(o));}
@@ -943,7 +945,7 @@ async function clientStart(){document.body.classList.add('online','client');ROOM
     if(!ROOM.valid){if(d.t==='room'&&pk&&pk.retain===false){ROOM.valid=true;$('nfM').classList.add('hidden');if(ROOM.joined){roomUp({t:'hello'});clientMsg(d);return;}$('joinM').classList.remove('hidden');waitShow('Join the game','Type your name to join.');announce('Type your name to join the game.');}return;}
     if(ROOM.joined)clientMsg(d);});
   ping();setInterval(()=>{if(!ROOM.valid)ping();},4000);
-  setInterval(()=>{if(ROOM.valid&&Date.now()-(ROOM.lastLive||0)>16000){ROOM.valid=false;ROOM.state=null;G=null;notFound();ping();}},2000);
+  setInterval(()=>{if(ROOM.valid&&r.c.connected&&Date.now()-(ROOM.lastLive||0)>90000){ROOM.valid=false;ROOM.state=null;G=null;notFound();ping();}},2000);
   setTimeout(()=>{if(!ROOM.valid)notFound();},7000);
   const go=()=>{const nm=$('joinName').value.replace(/[<>&"'`]/g,'').trim().slice(0,16);if(!nm){$('joinName').classList.add('shake');setTimeout(()=>$('joinName').classList.remove('shake'),400);return;}
     ROOM.name=nm;store.set('cm-name',nm);initAudio();$('joinBtn').disabled=true;ROOM.joined=true;
