@@ -845,6 +845,7 @@ function hostMsg(d){if(!d||!d.id)return;if(d.t==='ping'){roomSend(true);return;}
   if(d.t==='hello'||d.t==='hb'){const nm=String(d.name||'').replace(/[<>&"'`]/g,'').trim().slice(0,16)||'Student';
     if(!p&&seatTakeover(id,nm))return;
     if(!p){p=ROOM.people[id]={name:nm,ok:false,last:Date.now(),on:true};SND.capture();peopleUI();roomSend(true);return;}
+    if(p.ok&&d.t==='hello'&&seatTakeover(id,nm))return;
     p.last=Date.now();if(!p.on){p.on=true;peopleUI();}if(p.name!==nm&&!p.ok){p.name=nm;peopleUI();}if(d.t==='hello')roomSend(true);return;}
   if(!p||!p.ok)return;p.last=Date.now();
   if(d.t==='move'){if(!G||G.phase!=='select'||!G.cfg.seats||G.cfg.seats[G.side]!==id||G.paused)return;
@@ -1106,10 +1107,12 @@ setInterval(gameSave,3000);
 
 /* a seated student who comes back with a new page (new tab, other browser) and the same name gets the seat back */
 function seatTakeover(id,nm){if(!G||!G.cfg||!G.cfg.seats||G.phase==='over')return false;
-  for(let i=0;i<2;i++){const sid=G.cfg.seats[i];if(!sid||sid==='host'||sid===id)continue;const old=ROOM.people[sid];
-    if(!old||!old.ok||old.name.toLowerCase()!==nm.toLowerCase())continue;
-    G.cfg.seats[i]=id;ROOM.people[id]={name:old.name,ok:true,last:Date.now(),on:true,nowatch:false};
-    ROOM.people[sid]={...old,ok:false,denied:true,on:false};
+  if(G.cfg.seats.includes(id))return false;
+  for(let i=0;i<2;i++){const sid=G.cfg.seats[i];if(!sid||sid==='host')continue;const old=ROOM.people[sid];
+    const seatNm=(old&&old.name)||NAMES[i]||'';if(seatNm.toLowerCase()!==nm.toLowerCase())continue;
+    if(old&&old.ok&&old.on&&Date.now()-old.last<20000&&ROOM.people[id])continue; // the seated page is still alive: leave it
+    G.cfg.seats[i]=id;const keep=ROOM.people[id]||{};ROOM.people[id]={...keep,name:seatNm,ok:true,last:Date.now(),on:true,nowatch:false};
+    if(old)ROOM.people[sid]={...old,ok:false,denied:true,on:false};
     if(GHOST.times[sid])GHOST.times[id]=GHOST.times[sid];if(ROOM.calc&&ROOM.calc.to===sid)ROOM.calc.to=id;
     try{saveOk();}catch(e){}peopleUI();try{gameSave();}catch(e){}render();roomSend(true);
     announce(`<b>${esc(old.name)}</b> is back and has their seat again.`);return true;}
