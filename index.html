@@ -843,6 +843,7 @@ function saveOk(){const o={};for(const k in ROOM.people)if(ROOM.people[k].ok)o[k
 function hostMsg(d){if(!d||!d.id)return;if(d.t==='ping'){roomSend(true);return;}const id=String(d.id).slice(0,20);let p=ROOM.people[id];
   if(d.t==='again'&&p&&p.denied){p.denied=false;p.ok=false;p.last=Date.now();SND.capture();peopleUI();roomSend(true);return;}
   if(d.t==='hello'||d.t==='hb'){const nm=String(d.name||'').replace(/[<>&"'`]/g,'').trim().slice(0,16)||'Student';
+    if(!p&&seatTakeover(id,nm))return;
     if(!p){p=ROOM.people[id]={name:nm,ok:false,last:Date.now(),on:true};SND.capture();peopleUI();roomSend(true);return;}
     p.last=Date.now();if(!p.on){p.on=true;peopleUI();}if(p.name!==nm&&!p.ok){p.name=nm;peopleUI();}if(d.t==='hello')roomSend(true);return;}
   if(!p||!p.ok)return;p.last=Date.now();
@@ -1102,6 +1103,17 @@ function gameRestore(){let s;try{s=JSON.parse(store.get('cm-game-'+ROOM.id)||'nu
 {const _s1=startTurn;startTurn=function(f){const r=_s1(f);gameSave();return r;};}
 {const _f1=finish;finish=function(...a){const r=_f1(...a);if(ROOM.role==='host'&&ROOM.id)store.set('cm-game-'+ROOM.id,'');return r;};}
 setInterval(gameSave,3000);
+
+/* a seated student who comes back with a new page (new tab, other browser) and the same name gets the seat back */
+function seatTakeover(id,nm){if(!G||!G.cfg||!G.cfg.seats||G.phase==='over')return false;
+  for(let i=0;i<2;i++){const sid=G.cfg.seats[i];if(!sid||sid==='host'||sid===id)continue;const old=ROOM.people[sid];
+    if(!old||!old.ok||old.name.toLowerCase()!==nm.toLowerCase())continue;
+    G.cfg.seats[i]=id;ROOM.people[id]={name:old.name,ok:true,last:Date.now(),on:true,nowatch:false};
+    ROOM.people[sid]={...old,ok:false,denied:true,on:false};
+    if(GHOST.times[sid])GHOST.times[id]=GHOST.times[sid];if(ROOM.calc&&ROOM.calc.to===sid)ROOM.calc.to=id;
+    try{saveOk();}catch(e){}peopleUI();try{gameSave();}catch(e){}render();roomSend(true);
+    announce(`<b>${esc(old.name)}</b> is back and has their seat again.`);return true;}
+  return false;}
 
 /* "Are you sure?" box: protects buttons that are easy to tap by mistake */
 let confFn=null;
