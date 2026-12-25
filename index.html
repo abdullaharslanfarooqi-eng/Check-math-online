@@ -416,7 +416,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <div class="opt"><label>Turn timer (move + answer)</label><div class="tpick"><div class="seg" id="oTO"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div><div class="tctl" id="tCtl"><button type="button" class="tb" data-d="-5">−</button><input type="range" id="ttR" min="5" max="120" step="5" value="90"><button type="button" class="tb" data-d="5">+</button><b id="ttV">90 s</b></div></div><small>One timer for the whole turn, from moving to the final answer. Time runs out = −5 points and the turn passes. Not moving in time also counts as a missed turn: the 3rd missed turn loses the match. Off = no timer.</small></div>
   <div class="opt"><label>Variables</label><div class="seg" id="oV"><button data-v="1">One variable (x)</button><button data-v="2" class="on">Two variables (x and y)</button></div><small>One variable: tiles like 2x + 1. Two variables: tiles like x + y or 3y, and the landing square gives both x and y.</small></div>
   <div class="opt"><label>Your name (teacher)</label><input class="tname" id="tName" maxlength="18" value="Teacher Arslan" style="width:100%"></div>
-  <div class="opt"><label>Who plays?</label><div class="seg" id="oMode" style="margin-bottom:8px"><button data-v="me" class="on">Me vs a student</button><button data-v="ss">Student vs student</button></div><div class="selrow"><label><span style="color:#c0392b">● Red</span><select id="seatR"></select></label><label><span style="color:#2563eb">● Blue</span><select id="seatB"></select></label></div><div class="seaterr" id="seatErr"></div><div class="ppl" id="setupPend"></div><small>Students appear here after you let them in. Everyone else watches. Tap 👁 next to a name in the room list to stop that student watching.</small></div>
+  <div class="opt"><label>Who plays?</label><div class="seg" id="oMode" style="margin-bottom:8px"><button data-v="me" class="on">Me vs a student</button><button data-v="ss">Student vs student</button><button data-v="pad">Same iPad</button></div><div class="selrow"><label><span style="color:#c0392b">● Red</span><select id="seatR"></select></label><label><span style="color:#2563eb">● Blue</span><select id="seatB"></select></label></div><input id="padName" class="hidden" maxlength="16" placeholder="Student's name" style="width:100%;margin:2px 0 6px;padding:10px 12px;border:1.5px solid #cfd8e3;border-radius:10px;font:inherit;font-size:16px"><div class="seaterr" id="seatErr"></div><div class="ppl" id="setupPend"></div><small>Students appear here after you let them in. Everyone else watches. Tap 👁 next to a name in the room list to stop that student watching.</small></div>
   
   <div class="opt"><label>Check answers</label><div class="seg" id="oC"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div><small>On: players type both steps on the number pad. Off: the app calculates and shows the working.</small></div>
   <div class="opt" style="display:none"><label>Table mode (face to face)</label><div class="seg" id="oM"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div><small>On: for an iPad flat on the table between the players. Blue’s tiles, numbers, score panel and capture window turn to face Blue. Leave Off on a laptop.</small></div>
@@ -818,8 +818,8 @@ const RT=()=>'checkmath-room/'+ROOM.id;
 const store={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}}};
 const rid=n=>Math.random().toString(36).slice(2,2+n);
 const teacherName=()=>($('tName')&&$('tName').value.trim())||'Teacher Arslan';
-function seatName(s){if(s==='host')return teacherName();if(s==='cpu')return'Blue';const p=ROOM.people[s];return p?p.name:'Player';}
-function seatLabel(s){if(s==='host')return'the teacher';if(s==='cpu')return'the computer';const p=ROOM.people[s];return p?p.name:'a student';}
+function seatName(s){if(s==='host')return teacherName();if(s==='pad')return ($('padName').value.replace(/[<>&"'`]/g,'').trim()||(G&&G.cfg&&G.cfg.seats&&G.cfg.seats[1]==='pad'&&G.cfg.nB)||'Student');if(s==='cpu')return'Blue';const p=ROOM.people[s];return p?p.name:'Player';}
+function seatLabel(s){if(s==='host')return'the teacher';if(s==='pad')return seatName('pad');if(s==='cpu')return'the computer';const p=ROOM.people[s];return p?p.name:'a student';}
 
 /* ---------- teacher (host) ---------- */
 async function hostStart(){$('nfM').classList.add('hidden');document.body.classList.add('online','host');$('setup').classList.add('hidden');announce('Share the room link with your students. Let them in, then tap <b>⟲ New match</b>.');fillSeats();ROOM.chatReady=true;chatUI([]);vsUI(null);
@@ -874,7 +874,9 @@ function fillSeats(){const st=Object.keys(ROOM.people).filter(k=>ROOM.people[k].
   const mode=$('oMode')?val('oMode'):'me';const none=[['','No students yet']];
   const set=(id,list,pref)=>{const el=$(id);if(!el)return;const cur=el.value;el.innerHTML=list.map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join('');
     el.value=list.some(o=>o[0]===cur&&o[0])?cur:(pref&&list.some(o=>o[0]===pref)?pref:list[0][0]);};
-  if(mode==='me'){set('seatR',[['host',`Me (${teacherName()})`]]);$('seatR').disabled=true;set('seatB',st.length?st:none);}
+  $('padName').classList.toggle('hidden',mode!=='pad');$('seatB').disabled=mode==='pad';
+  if(mode==='pad'){set('seatR',[['host',`Me (${teacherName()})`]]);$('seatR').disabled=true;set('seatB',[['pad','Student on this iPad']]);}
+  else if(mode==='me'){set('seatR',[['host',`Me (${teacherName()})`]]);$('seatR').disabled=true;set('seatB',st.length?st:none);}
   else{$('seatR').disabled=false;set('seatR',st.length?st:none);const r=$('seatR').value;set('seatB',st.length?st:none,(st.find(o=>o[0]!==r)||[''])[0]);const o2=st.find(o=>o[0]!==r);if($('seatB').value===r&&o2)$('seatB').value=o2[0];}}
 $('seatR')&&$('seatR').addEventListener('change',()=>{const r=$('seatR').value;if($('seatB').value===r){const o=[...$('seatB').options].find(x=>x.value&&x.value!==r);if(o)$('seatB').value=o.value;}});
 $('oMode')&&$('oMode').addEventListener('click',()=>setTimeout(fillSeats,0));
@@ -907,7 +909,7 @@ function ansCardHost(){const wa=$('watchAns');if(!G||G.turnKind!=='ans'||!G.curC
 /* a capture: who answers it? */
 function askAnswer(cv,side,fin){const owner=G.cfg.seats?G.cfg.seats[side]:'host';G.turnKind='ans';G.phase='calc';G.curCv=cv;
   if(owner==='host'&&GHOST.lv&&!GHOST.tap){announce(`Capture! ${NAMES[side]}, work out the polynomial and the points.`);ghostAnswer(cv,side,fin);return;}
-  ROOM.typing=null;if(owner==='host'||!ROOM.c){announce(`Capture! ${NAMES[side]}, work out the polynomial and the points.`);openCalc(cv,side,fin);return;}
+  ROOM.typing=null;if(owner==='host'||owner==='pad'||!ROOM.c){announce(`Capture! ${NAMES[side]}, work out the polynomial and the points.`);openCalc(cv,side,fin);return;}
   ROOM.typing=null;ROOM.calcSeq++;ROOM.calc={seq:ROOM.calcSeq,to:owner,side,cv};
   G.calcCb=(ok,why)=>{ROOM.calc=null;$('watchAns').classList.add('hidden');fin(ok,why);};
   announce(`Capture! ${NAMES[side]} is working out the answer…`);render();roomSend(true);}
@@ -929,7 +931,7 @@ $('reacts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const em
 
 /* ---------- student (client) ---------- */
 function roomUp(o){if(!ROOM.c)return;o.id=ROOM.me;o.name=ROOM.name;try{ROOM.c.publish(RT()+'/up',JSON.stringify(o));}catch(e){}}
-function mySeatTurn(){if(!G||!G.cfg||!G.cfg.seats)return ROOM.role!=='client';const o=G.cfg.seats[G.side];
+function mySeatTurn(){if(!G||!G.cfg||!G.cfg.seats)return ROOM.role!=='client';const o=G.cfg.seats[G.side];if(o==='pad')return ROOM.role==='host';
   if(ROOM.role==='client')return o===ROOM.me;return o==='host'&&(!GHOST.lv||GHOST.tap);}
 function waitShow(h,p){if(!h){$('waitOv').classList.add('hidden');return;}$('waitH').textContent=h;$('waitP').textContent=p||'';$('waitOv').classList.remove('hidden');}
 function notFound(h,p){$('joinM').classList.add('hidden');$('nfH').textContent=h||'Page not found';$('nfP').textContent=p||'';$('nfM').classList.remove('hidden');}
@@ -1025,6 +1027,8 @@ function ghostKick(){if(!GHOST.lv||!G||G.phase!=='select'||!G.cfg||!G.cfg.seats|
     if(all.length===1)s=Math.min(s,rnd(1.5,3));else if(obvious)s*=.6;else if(tense>=2)s*=1.2;else if(G.ghostMoves<=3)s*=.8;
     think=Math.max(all.length===1?1.5:3,Math.min(40,s))-1.5;think=Math.max(1.5,think);}
   const lim=limNow();if(lim)think=Math.max(1.5,Math.min(think,G.turnLeft-6));
+  if(GHOST.tap&&padMode()){GHOST.hint=null;setTimeout(()=>{if(!G||G.turnTok!==tok||G.phase!=='select'||!magicOn(side))return;const r=magicRank();if(r.length)GHOST.hint={tok,m:r[0].m};
+      (function safe(){if(!G||G.turnTok!==tok||G.phase!=='select'||!magicOn(side)||GHOST.kid!==kid)return;if(lim&&!G.paused&&!G.confirming&&G.turnLeft<=5&&GHOST.hint){const mm=GHOST.hint.m;GHOST.hint=null;play(mm);return;}setTimeout(safe,500);})();},400);return;}
   if(GHOST.tap){ // the teacher plays it: show the computer's move on the teacher's screen only
     GHOST.hint=null;setTimeout(()=>{if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv||!GHOST.tap||GHOST.kid!==kid)return;const m=ghostPick(side);if(!m)return;GHOST.hint={tok,m};render();
       (function safe(){if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv||!GHOST.tap||GHOST.kid!==kid)return;
@@ -1080,7 +1084,7 @@ function ghostPick(S){const lv=GHOST.lv,lead=G.score[S]-G.score[1-S];
   return aim(target);}
 
 /* hint on the teacher's screen only (never sent to students) */
-function ghostHint(){const h=GHOST.hint;if(!h||!GHOST.tap||!GHOST.lv||!G||G.turnTok!==h.tok||G.phase!=='select'||ROOM.role!=='host')return;
+function ghostHint(){const h=GHOST.hint;if(padMode()||!h||!GHOST.tap||!GHOST.lv||!G||G.turnTok!==h.tok||G.phase!=='select'||ROOM.role!=='host')return;
   const f=h.m.f,t=h.m.t,dot=(i,r)=>`<circle cx="${PX(i%8)+CS-9}" cy="${PY(i>>3)+CS-9}" r="${r}" fill="rgba(255,255,255,.75)" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`;
   $('hl').insertAdjacentHTML('beforeend',dot(f,4.5)+dot(t,4.5)+`<circle cx="${PX(t%8)+CS-9}" cy="${PY(t>>3)+CS-9}" r="1.8" fill="rgba(0,0,0,.55)"/>`);}
 {const _r0=render;render=function(){_r0();ghostHint();};}
@@ -1108,7 +1112,7 @@ setInterval(gameSave,3000);
 /* a seated student who comes back with a new page (new tab, other browser) and the same name gets the seat back */
 function seatTakeover(id,nm){if(!G||!G.cfg||!G.cfg.seats||G.phase==='over')return false;
   if(G.cfg.seats.includes(id))return false;
-  for(let i=0;i<2;i++){const sid=G.cfg.seats[i];if(!sid||sid==='host')continue;const old=ROOM.people[sid];
+  for(let i=0;i<2;i++){const sid=G.cfg.seats[i];if(!sid||sid==='host'||sid==='pad')continue;const old=ROOM.people[sid];
     const seatNm=(old&&old.name)||NAMES[i]||'';if(seatNm.toLowerCase()!==nm.toLowerCase())continue;
     if(old&&old.ok&&old.on&&Date.now()-old.last<20000&&ROOM.people[id])continue; // the seated page is still alive: leave it
     G.cfg.seats[i]=id;const keep=ROOM.people[id]||{};ROOM.people[id]={...keep,name:seatNm,ok:true,last:Date.now(),on:true,nowatch:false};
@@ -1125,6 +1129,36 @@ function seatSwap(k,i){const P=ROOM.people[k];if(!P||!G||!G.cfg||!G.cfg.seats)re
     if(ROOM.calc&&ROOM.calc.to===old)ROOM.calc.to=k;
     pushChat({n:'',x:`${P.name} now plays ${i?'Blue':'Red'}.`,sys:1});peopleUI();render();try{gameSave();}catch(e){}roomSend(true);
     announce(`<b>${esc(P.name)}</b> now plays ${i?'Blue':'Red'}.`);},'⇄');}
+
+/* ===== Same iPad (face to face): magic touch =====
+   ○ mode: on the teacher's turn ANY two taps play the computer's move (first tap lights up its tile),
+   and in a capture ANY number keys type the computer's answer, one character per tap. Nothing is drawn as a hint. */
+function padMode(){return !!(G&&G.cfg&&G.cfg.seats&&G.cfg.seats.includes('pad'));}
+function magicOn(side){return padMode()&&GHOST.lv&&GHOST.tap&&G.cfg.seats[side]==='host';}
+// you choose the tile (tap it as normal: exactly that tile lights up); your second tap anywhere moves it to the computer's best square for that tile
+function magicRank(){const tok=G.turnTok;if(!GHOST.rank||GHOST.rank.tok!==tok)GHOST.rank={tok,r:searchRank(G.b,G.side,G.score,GHOST.lv>=4?1400:900)};return GHOST.rank.r;}
+function magicMove(from){const r=magicRank().filter(x=>x.m.f===from);if(!r.length)return null;
+  if(GHOST.lv>=3||r.length===1)return r[0].m;if(GHOST.lv===2)return r[Math.random()<.75?0:1].m;return r[Math.floor(Math.random()*Math.min(3,r.length))].m;}
+board.addEventListener('click',e=>{if(WATCH||!G||G.phase!=='select'||G.paused||G.confirming||!magicOn(G.side)||G.sel<0)return;
+  const pt=board.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(board.getScreenCTM().inverse());
+  const x=Math.floor((q.x-O)/CS),y=7-Math.floor((q.y-T)/CS);if(x<0||x>7||y<0||y>7)return;const i=y*8+x,p=G.b[i];
+  if(p&&p.s===G.side)return; // tapping another of your own tiles just changes the tile, as normal
+  const mv=magicMove(G.sel);if(!mv)return;e.stopImmediatePropagation();GHOST.hint=null;play(mv);},true);
+{const _oc=openCalc;openCalc=function(cv,side,cb){_oc(cv,side,cb);if(magicOn(side))magicPad(cv,side);};}
+function magicPad(cv,side){
+  const IDX=VARS===1?(LV===1?[1,0]:[3,1,0]):(LV===1?[1,2,0]:[3,4,5,1,2,0]);
+  // now and then a believable slip, like the computer does elsewhere
+  const lead=G.score[side]-G.score[1-side],p={1:.25,2:.12,3:.1,4:.06}[GHOST.lv]||0;
+  const wrong=Math.random()<p&&(GHOST.lv===1||lead+wrongPts(cv.v)>=10);
+  const R6=P6(cv.R).slice();let fv=cv.v;
+  if(wrong){if(Math.random()<.5){const nz=IDX.filter(i=>R6[i]);const i=nz.length?nz[Math.floor(Math.random()*nz.length)]:IDX[0];R6[i]+=Math.random()<.5?1:-1;}else fv=cv.v+(Math.random()<.5?1:-1)*(1+Math.floor(Math.random()*3));}
+  const s1=[];IDX.forEach((ix,k)=>{const v=R6[ix];if(v)[...String(v)].forEach(ch=>s1.push({k,ch}));});
+  const s2=[...String(fv)];const real=G.calcKey;let i1=0,i2=0,cur=0,step=1;const n=IDX.length;
+  const typeOne=()=>{if(step===1){if(i1>=s1.length)return;const {k,ch}=s1[i1++];let g=0;while(cur!==k&&g++<n){real('NEXT');cur=(cur+1)%n;}real(ch==='-'?'±':ch);}
+    else{if(i2>=s2.length)return;const ch=s2[i2++];real(ch==='-'?'±':ch);}};
+  const wrap=k=>{if(/^\d$/.test(k)||k==='±'){typeOne();return;}if(k==='⌫'||k==='C'||k==='NEXT'||k==='PREV')return;
+    if(k==='GO'&&step===1){real('GO');step=2;return;}real(k);};
+  G.calcKey=wrap;$('calcBody').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.k)wrap(b.dataset.k);};}
 
 /* "Are you sure?" box: protects buttons that are easy to tap by mistake */
 let confFn=null;
@@ -1163,7 +1197,7 @@ $('ttR').addEventListener('input',()=>setTT(+$('ttR').value));
 document.querySelectorAll('#tCtl .tb').forEach(b=>b.addEventListener('click',()=>setTT(+$('ttR').value+(+b.dataset.d))));
 $('oTO').addEventListener('click',()=>setTimeout(()=>$('tCtl').classList.toggle('off',val('oTO')==='0'),0));
 $('startBtn').onclick=()=>{const sR=$('seatR').value,sB=$('seatB').value;if(!sR||!sB){$('seatErr').textContent='Let a student in first (they open your room link and type their nickname).';return;}if(sR===sB){$('seatErr').textContent='Choose two different students.';return;}$('seatErr').textContent='';initAudio();if(AC&&AC.state==='suspended')AC.resume();$('setup').classList.add('hidden');$('endM').classList.add('hidden');
-  newGame({vars:+val('oV'),lv:pickLv,cpu:false,check:val('oC')==='1',time:+val('oT'),turn:ttVal(),live:false,mirror:false,seats:[sR,sB],nR:seatName(sR),nB:seatName(sB)});peopleUI();capHistUI([]);};
+  newGame({vars:+val('oV'),lv:pickLv,cpu:false,check:val('oC')==='1',time:+val('oT'),turn:ttVal(),live:false,mirror:sB==='pad',seats:[sR,sB],nR:seatName(sR),nB:seatName(sB)});peopleUI();capHistUI([]);};
 $('newBtn').onclick=()=>{const go=()=>$('setup').classList.remove('hidden');if(matchOn())askConfirm('Start a new match?','The match now being played will stop and its scores will be lost.','New match',go,'⟲');else go();};
 $('oV').addEventListener('click',()=>setTimeout(()=>{if(G&&(G.phase==='idle'||G.phase==='over')){VARS=+val('oV');$('lvBadge').textContent=`Level ${LV} · ${L().name} · ${VARS===1?'x':'x, y'}`;drawStatic();render();}},0));
 $('closeSetup').onclick=()=>$('setup').classList.add('hidden');
