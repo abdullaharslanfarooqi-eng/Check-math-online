@@ -906,7 +906,7 @@ function ansCardHost(){const wa=$('watchAns');if(!G||G.turnKind!=='ans'||!G.curC
   wa.innerHTML=`<small>${esc(NAMES[G.side]).toUpperCase()} IS ANSWERING</small>(${fmtP(cv.A)}) ${cv.op} (${fmtP(cv.B)}) = ?<br>x = ${cv.x}${VARS===2?`, y = ${cv.y}`:''}${cv.mult>1?` · King bonus × ${cv.mult}`:''}${tyHTML(ROOM.typing)}`;}
 /* a capture: who answers it? */
 function askAnswer(cv,side,fin){const owner=G.cfg.seats?G.cfg.seats[side]:'host';G.turnKind='ans';G.phase='calc';G.curCv=cv;
-  if(owner==='host'&&GHOST.lv){announce(`Capture! ${NAMES[side]}, work out the polynomial and the points.`);ghostAnswer(cv,side,fin);return;}
+  if(owner==='host'&&GHOST.lv&&!GHOST.tap){announce(`Capture! ${NAMES[side]}, work out the polynomial and the points.`);ghostAnswer(cv,side,fin);return;}
   ROOM.typing=null;if(owner==='host'||!ROOM.c){announce(`Capture! ${NAMES[side]}, work out the polynomial and the points.`);openCalc(cv,side,fin);return;}
   ROOM.typing=null;ROOM.calcSeq++;ROOM.calc={seq:ROOM.calcSeq,to:owner,side,cv};
   G.calcCb=(ok,why)=>{ROOM.calc=null;$('watchAns').classList.add('hidden');fin(ok,why);};
@@ -1099,8 +1099,8 @@ function gameRestore(){let s;try{s=JSON.parse(store.get('cm-game-'+ROOM.id)||'nu
   if(!s||!s.g||!s.g.cfg||Date.now()-s.t>6*3600e3)return;
   try{newGame(s.g.cfg);Object.assign(G,s.g);delete G.msg;$('msg').innerHTML=s.g.msg||$('msg').innerHTML;
     ROOM.chat=s.chat||[];chatUI(ROOM.chat);GHOST.lv=s.ghost.lv||0;GHOST.tap=!!s.ghost.tap;GHOST.times=s.ghost.times||{};ghostModeUI();
-    $('setup').classList.add('hidden');G.paused=true;startTurn(true);peopleUI();capHistUI(G.capHist||[]);render();
-    announce('Match restored after the page reloaded. Tap <b>▶ Resume</b> when you are ready.');}catch(e){store.set('cm-game-'+ROOM.id,'');}}
+    $('setup').classList.add('hidden');G.paused=false;startTurn(true);peopleUI();capHistUI(G.capHist||[]);render();roomSend(true);
+    announce('Play continues.');}catch(e){store.set('cm-game-'+ROOM.id,'');}}
 {const _s1=startTurn;startTurn=function(f){const r=_s1(f);gameSave();return r;};}
 {const _f1=finish;finish=function(...a){const r=_f1(...a);if(ROOM.role==='host'&&ROOM.id)store.set('cm-game-'+ROOM.id,'');return r;};}
 setInterval(gameSave,3000);
