@@ -1027,8 +1027,7 @@ function ghostKick(){if(!GHOST.lv||!G||G.phase!=='select'||!G.cfg||!G.cfg.seats|
     if(all.length===1)s=Math.min(s,rnd(1.5,3));else if(obvious)s*=.6;else if(tense>=2)s*=1.2;else if(G.ghostMoves<=3)s*=.8;
     think=Math.max(all.length===1?1.5:3,Math.min(40,s))-1.5;think=Math.max(1.5,think);}
   const lim=limNow();if(lim)think=Math.max(1.5,Math.min(think,G.turnLeft-6));
-  if(GHOST.tap&&padMode()){GHOST.hint=null;setTimeout(()=>{if(!G||G.turnTok!==tok||G.phase!=='select'||!magicOn(side))return;const r=magicRank();if(r.length)GHOST.hint={tok,m:r[0].m};
-      (function safe(){if(!G||G.turnTok!==tok||G.phase!=='select'||!magicOn(side)||GHOST.kid!==kid)return;if(lim&&!G.paused&&!G.confirming&&G.turnLeft<=5&&GHOST.hint){const mm=GHOST.hint.m;GHOST.hint=null;play(mm);return;}setTimeout(safe,500);})();},400);return;}
+  if(GHOST.tap&&padMode()){GHOST.hint=null;setTimeout(()=>{if(!G||G.turnTok!==tok||G.phase!=='select'||!magicOn(side))return;magicRank();render();},400);return;}
   if(GHOST.tap){ // the teacher plays it: show the computer's move on the teacher's screen only
     GHOST.hint=null;setTimeout(()=>{if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv||!GHOST.tap||GHOST.kid!==kid)return;const m=ghostPick(side);if(!m)return;GHOST.hint={tok,m};render();
       (function safe(){if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv||!GHOST.tap||GHOST.kid!==kid)return;
@@ -1084,7 +1083,9 @@ function ghostPick(S){const lv=GHOST.lv,lead=G.score[S]-G.score[1-S];
   return aim(target);}
 
 /* hint on the teacher's screen only (never sent to students) */
-function ghostHint(){const h=GHOST.hint;if(padMode()||!h||!GHOST.tap||!GHOST.lv||!G||G.turnTok!==h.tok||G.phase!=='select'||ROOM.role!=='host')return;
+function ghostHint(){if(padMode()){if(magicOn(G.side)&&G.phase==='select'&&G.sel>=0&&G.b[G.sel]&&G.b[G.sel].s===G.side){const mv=cornerPick();if(mv){const X=PX(mv.t%8),Y=PY(mv.t>>3),a=12;
+    $('hl').insertAdjacentHTML('beforeend',`<path d="M${X+CS-1} ${Y+CS-1-a} L${X+CS-1} ${Y+CS-1} L${X+CS-1-a} ${Y+CS-1} Z" fill="${mv.c>=0?'#ff8a7a':'#5ef0b8'}" opacity=".95"/>`);}}return;}
+  const h=GHOST.hint;if(!h||!GHOST.tap||!GHOST.lv||!G||G.turnTok!==h.tok||G.phase!=='select'||ROOM.role!=='host')return;
   const f=h.m.f,t=h.m.t,dot=(i,r)=>`<circle cx="${PX(i%8)+CS-9}" cy="${PY(i>>3)+CS-9}" r="${r}" fill="rgba(255,255,255,.75)" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`;
   $('hl').insertAdjacentHTML('beforeend',dot(f,4.5)+dot(t,4.5)+`<circle cx="${PX(t%8)+CS-9}" cy="${PY(t>>3)+CS-9}" r="1.8" fill="rgba(0,0,0,.55)"/>`);}
 {const _r0=render;render=function(){_r0();ghostHint();};}
@@ -1139,26 +1140,9 @@ function magicOn(side){return padMode()&&GHOST.lv&&GHOST.tap&&G.cfg.seats[side]=
 function magicRank(){const tok=G.turnTok;if(!GHOST.rank||GHOST.rank.tok!==tok)GHOST.rank={tok,r:searchRank(G.b,G.side,G.score,GHOST.lv>=4?1400:900)};return GHOST.rank.r;}
 function magicMove(from){const r=magicRank().filter(x=>x.m.f===from);if(!r.length)return null;
   if(GHOST.lv>=3||r.length===1)return r[0].m;if(GHOST.lv===2)return r[Math.random()<.75?0:1].m;return r[Math.floor(Math.random()*Math.min(3,r.length))].m;}
-board.addEventListener('click',e=>{if(WATCH||!G||G.phase!=='select'||G.paused||G.confirming||!magicOn(G.side)||G.sel<0)return;
-  const pt=board.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(board.getScreenCTM().inverse());
-  const x=Math.floor((q.x-O)/CS),y=7-Math.floor((q.y-T)/CS);if(x<0||x>7||y<0||y>7)return;const i=y*8+x,p=G.b[i];
-  if(p&&p.s===G.side)return; // tapping another of your own tiles just changes the tile, as normal
-  const mv=magicMove(G.sel);if(!mv)return;e.stopImmediatePropagation();GHOST.hint=null;play(mv);},true);
-{const _oc=openCalc;openCalc=function(cv,side,cb){_oc(cv,side,cb);if(magicOn(side))magicPad(cv,side);};}
-function magicPad(cv,side){
-  const IDX=VARS===1?(LV===1?[1,0]:[3,1,0]):(LV===1?[1,2,0]:[3,4,5,1,2,0]);
-  // now and then a believable slip, like the computer does elsewhere
-  const lead=G.score[side]-G.score[1-side],p={1:.25,2:.12,3:.1,4:.06}[GHOST.lv]||0;
-  const wrong=Math.random()<p&&(GHOST.lv===1||lead+wrongPts(cv.v)>=10);
-  const R6=P6(cv.R).slice();let fv=cv.v;
-  if(wrong){if(Math.random()<.5){const nz=IDX.filter(i=>R6[i]);const i=nz.length?nz[Math.floor(Math.random()*nz.length)]:IDX[0];R6[i]+=Math.random()<.5?1:-1;}else fv=cv.v+(Math.random()<.5?1:-1)*(1+Math.floor(Math.random()*3));}
-  const s1=[];IDX.forEach((ix,k)=>{const v=R6[ix];if(v)[...String(v)].forEach(ch=>s1.push({k,ch}));});
-  const s2=[...String(fv)];const real=G.calcKey;let i1=0,i2=0,cur=0,step=1;const n=IDX.length;
-  const typeOne=()=>{if(step===1){if(i1>=s1.length)return;const {k,ch}=s1[i1++];let g=0;while(cur!==k&&g++<n){real('NEXT');cur=(cur+1)%n;}real(ch==='-'?'±':ch);}
-    else{if(i2>=s2.length)return;const ch=s2[i2++];real(ch==='-'?'±':ch);}};
-  const wrap=k=>{if(/^\d$/.test(k)||k==='±'){typeOne();return;}if(k==='⌫'||k==='C'||k==='NEXT'||k==='PREV')return;
-    if(k==='GO'&&step===1){real('GO');step=2;return;}real(k);};
-  G.calcKey=wrap;$('calcBody').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.k)wrap(b.dataset.k);};}
+/* you tap your tile yourself; the computer's best square for that tile gets a tiny filled corner. You move and answer yourself. */
+function cornerPick(){const t=G.turnTok;if(!GHOST.pick||GHOST.pick.tok!==t||GHOST.pick.sel!==G.sel)GHOST.pick={tok:t,sel:G.sel,m:magicMove(G.sel)};return GHOST.pick.m;}
+
 
 /* "Are you sure?" box: protects buttons that are easy to tap by mistake */
 let confFn=null;
