@@ -1087,7 +1087,7 @@ function ghostHint(){if(padMode()){if(magicOn(G.side)&&G.phase==='select'&&G.sel
       const dc=Math.sign(mv.t%8-mv.f%8),dr=Math.sign((mv.t>>3)-(mv.f>>3)),x0=PX(mv.f%8)+2,y0=PY(mv.f>>3)+2,x1=x0+CS-4,y1=y0+CS-4,a=14;
       // a tiny dark pinprick on the green border at that corner
       const cx=dc>0?x1:x0,cy=dr>0?y0:y1,sx=dc>0?-1:1,sy=dr>0?1:-1;
-      $('hl').insertAdjacentHTML('beforeend',`<circle cx="${cx+sx*2.1}" cy="${cy+sy*2.1}" r="1.5" fill="#1f5a44"/>`);}}return;}
+      $('hl').insertAdjacentHTML('beforeend',`<circle cx="${cx+sx*2.1}" cy="${cy+sy*2.1}" r="0.9" fill="#1f5a44"/>`);}}return;}
   const h=GHOST.hint;if(!h||!GHOST.tap||!GHOST.lv||!G||G.turnTok!==h.tok||G.phase!=='select'||ROOM.role!=='host')return;
   const f=h.m.f,t=h.m.t,dot=(i,r)=>`<circle cx="${PX(i%8)+CS-9}" cy="${PY(i>>3)+CS-9}" r="${r}" fill="rgba(255,255,255,.75)" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`;
   $('hl').insertAdjacentHTML('beforeend',dot(f,4.5)+dot(t,4.5)+`<circle cx="${PX(t%8)+CS-9}" cy="${PY(t>>3)+CS-9}" r="1.8" fill="rgba(0,0,0,.55)"/>`);}
