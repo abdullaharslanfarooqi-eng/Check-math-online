@@ -1085,7 +1085,7 @@ function ghostPick(S){const lv=GHOST.lv,lead=G.score[S]-G.score[1-S];
 /* hint on the teacher's screen only (never sent to students) */
 function ghostHint(){if(padMode()){if(magicOn(G.side)&&G.phase==='select'&&G.sel>=0&&G.b[G.sel]&&G.b[G.sel].s===G.side){const mv=cornerPick();if(mv){// nothing new is drawn: the best square's own dot (or red ring) just pulses more slowly than the others
       const cx=String(PX(mv.t%8)+30),cy=String(PY(mv.t>>3)+30);
-      $('hl').querySelectorAll('circle.pulse').forEach(c=>{if(c.getAttribute('cx')===cx&&c.getAttribute('cy')===cy){c.style.animation='none';c.style.opacity='.95';c.dataset.best='1';}});}}return;}
+      $('hl').querySelectorAll('circle.pulse').forEach(c=>{if(c.getAttribute('cx')===cx&&c.getAttribute('cy')===cy){c.style.animation='pulseSkip 5.6s ease-in-out infinite';c.dataset.best='1';}});}}return;}
   const h=GHOST.hint;if(!h||!GHOST.tap||!GHOST.lv||!G||G.turnTok!==h.tok||G.phase!=='select'||ROOM.role!=='host')return;
   const f=h.m.f,t=h.m.t,dot=(i,r)=>`<circle cx="${PX(i%8)+CS-9}" cy="${PY(i>>3)+CS-9}" r="${r}" fill="rgba(255,255,255,.75)" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`;
   $('hl').insertAdjacentHTML('beforeend',dot(f,4.5)+dot(t,4.5)+`<circle cx="${PX(t%8)+CS-9}" cy="${PY(t>>3)+CS-9}" r="1.8" fill="rgba(0,0,0,.55)"/>`);}
@@ -1148,6 +1148,9 @@ function cornerPick(){const t=G.turnTok;if(!GHOST.pick||GHOST.pick.tok!==t||GHOS
 document.addEventListener('click',e=>{if(!e.target.closest('#startBtn')||ROOM.role!=='host')return;
   if(GHOST.onlineLv===undefined)GHOST.onlineLv=GHOST.lv;
   GHOST.lv=val('oMode')==='pad'?+val('padDiff'):(GHOST.onlineLv||0);GHOST.hint=null;GHOST.pick=null;GHOST.rank=null;setTimeout(ghostModeUI,0);},true);
+
+/* same rhythm as the other dots (1.4 s), but every 4th blink is skipped: stays bright for one beat */
+document.head.insertAdjacentHTML('beforeend','<style>@keyframes pulseSkip{0%,25%,50%,75%,100%{opacity:.95}12.5%,37.5%,62.5%{opacity:.35}}</style>');
 
 /* "Are you sure?" box: protects buttons that are easy to tap by mistake */
 let confFn=null;
