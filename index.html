@@ -1150,7 +1150,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#startBtn')||ROOM.ro
   GHOST.lv=val('oMode')==='pad'?+val('padDiff'):(GHOST.onlineLv||0);GHOST.hint=null;GHOST.pick=null;GHOST.rank=null;setTimeout(ghostModeUI,0);},true);
 
 /* same rhythm as the other dots (1.4 s), but every 4th blink is skipped: stays bright for one beat */
-document.head.insertAdjacentHTML('beforeend','<style>@keyframes pulseSkip{0%,25%,50%,75%,100%{opacity:.95}12.5%,37.5%,62.5%{opacity:.35}}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>@keyframes pulseSkip{0%,25%,50%,75%,100%{opacity:.95}12.5%,37.5%,62.5%{opacity:.35}87.5%{opacity:.72}}</style>');
 
 /* "Are you sure?" box: protects buttons that are easy to tap by mistake */
 let confFn=null;
