@@ -1083,8 +1083,10 @@ function ghostPick(S){const lv=GHOST.lv,lead=G.score[S]-G.score[1-S];
   return aim(target);}
 
 /* hint on the teacher's screen only (never sent to students) */
-function ghostHint(){if(padMode()){if(magicOn(G.side)&&G.phase==='select'&&G.sel>=0&&G.b[G.sel]&&G.b[G.sel].s===G.side){const mv=cornerPick();if(mv){const X=PX(mv.t%8),Y=PY(mv.t>>3),a=12;
-    $('hl').insertAdjacentHTML('beforeend',`<path d="M${X+CS-1} ${Y+CS-1-a} L${X+CS-1} ${Y+CS-1} L${X+CS-1-a} ${Y+CS-1} Z" fill="${mv.c>=0?'#ff8a7a':'#5ef0b8'}" opacity=".95"/>`);}}return;}
+function ghostHint(){if(padMode()){if(magicOn(G.side)&&G.phase==='select'&&G.sel>=0&&G.b[G.sel]&&G.b[G.sel].s===G.side){const mv=cornerPick();if(mv){// fill a tiny corner of the green box around YOUR selected tile, in the direction of the best move
+      const dc=Math.sign(mv.t%8-mv.f%8),dr=Math.sign((mv.t>>3)-(mv.f>>3)),x0=PX(mv.f%8)+2,y0=PY(mv.f>>3)+2,x1=x0+CS-4,y1=y0+CS-4,a=14;
+      const cx=dc>0?x1:x0,cy=dr>0?y0:y1,sx=dc>0?-1:1,sy=dr>0?1:-1;
+      $('hl').insertAdjacentHTML('beforeend',`<path d="M${cx+sx*.5} ${cy+sy*.5} L${cx+sx*a} ${cy+sy*.5} L${cx+sx*.5} ${cy+sy*a} Z" fill="#5ef0b8"/>`);}}return;}
   const h=GHOST.hint;if(!h||!GHOST.tap||!GHOST.lv||!G||G.turnTok!==h.tok||G.phase!=='select'||ROOM.role!=='host')return;
   const f=h.m.f,t=h.m.t,dot=(i,r)=>`<circle cx="${PX(i%8)+CS-9}" cy="${PY(i>>3)+CS-9}" r="${r}" fill="rgba(255,255,255,.75)" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`;
   $('hl').insertAdjacentHTML('beforeend',dot(f,4.5)+dot(t,4.5)+`<circle cx="${PX(t%8)+CS-9}" cy="${PY(t>>3)+CS-9}" r="1.8" fill="rgba(0,0,0,.55)"/>`);}
