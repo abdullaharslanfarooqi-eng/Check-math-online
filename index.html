@@ -1011,7 +1011,7 @@ $('ghostOk').onclick=ghostSet;$('ghostNo').onclick=()=>$('ghostM').classList.add
 $('ghostIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ghostSet();});
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function ghostKick(){if(!GHOST.lv||!G||G.phase!=='select'||!G.cfg||!G.cfg.seats||G.cfg.seats[G.side]!=='host')return;
-  const tok=G.turnTok,side=G.side;
+  const tok=G.turnTok,side=G.side,kid=GHOST.kid=(GHOST.kid||0)+1; // a newer plan (e.g. after a mode switch) cancels this one
   // think like a person: obvious moves are quick, the opening is quick, tricky positions take longer
   G.ghostMoves=(G.ghostMoves||0)+1;const all=legal(G.b,side),capL=all.filter(x=>x.c>=0);
   let threat=false;for(let i=0;i<64;i++){const q=G.b[i];if(q&&q.s===side&&attacked(G.b,i,1-side)){threat=true;break;}}
@@ -1026,13 +1026,13 @@ function ghostKick(){if(!GHOST.lv||!G||G.phase!=='select'||!G.cfg||!G.cfg.seats|
     think=Math.max(all.length===1?1.5:3,Math.min(40,s))-1.5;think=Math.max(1.5,think);}
   const lim=limNow();if(lim)think=Math.max(1.5,Math.min(think,G.turnLeft-6));
   if(GHOST.tap){ // the teacher plays it: show the computer's move on the teacher's screen only
-    GHOST.hint=null;setTimeout(()=>{if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv||!GHOST.tap)return;const m=ghostPick(side);if(!m)return;GHOST.hint={tok,m};render();
-      (function safe(){if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv||!GHOST.tap)return;
+    GHOST.hint=null;setTimeout(()=>{if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv||!GHOST.tap||GHOST.kid!==kid)return;const m=ghostPick(side);if(!m)return;GHOST.hint={tok,m};render();
+      (function safe(){if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv||!GHOST.tap||GHOST.kid!==kid)return;
         if(lim&&!G.paused&&!G.confirming&&G.turnLeft<=5){GHOST.hint=null;play(m);return;}setTimeout(safe,500);})();},rnd(300,700));return;}
-  setTimeout(function go(){if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv)return;if(G.paused||G.confirming){setTimeout(go,600);return;}
+  setTimeout(function go(){if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv||GHOST.tap||GHOST.kid!==kid)return;if(G.paused||G.confirming){setTimeout(go,600);return;}
     const m=ghostPick(side);if(!m)return;
     G.sel=m.f;G.mv=legal(G.b,side,m.f);render();announce(`${NAMES[side]} picked <b>${fmtP(chip(G.b[m.f]))}</b>.`);
-    setTimeout(function go2(){if(!G||G.turnTok!==tok||G.phase!=='select')return;if(G.paused||G.confirming){setTimeout(go2,600);return;}play(m);},rnd(1100,2000));},think*1000);}
+    setTimeout(function go2(){if(!G||G.turnTok!==tok||G.phase!=='select'||!GHOST.lv||GHOST.tap||GHOST.kid!==kid){if(G&&G.turnTok===tok&&G.phase==='select'){G.sel=-1;G.mv=[];render();}return;}if(G.paused||G.confirming){setTimeout(go2,600);return;}play(m);},rnd(1100,2000));},think*1000);}
 function ghostAnswer(cv,side,fin){GHOST.answering=true;
   // now and then a wrong answer, like a person (only when it can afford it, except in the fair game)
   const lead=G.score[side]-G.score[1-side],p={1:.25,2:.12,3:.1,4:.06}[GHOST.lv]||0;
