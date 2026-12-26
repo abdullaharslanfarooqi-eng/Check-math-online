@@ -241,7 +241,7 @@ body.watch #board{cursor:default}
 .estats td.v{font-weight:800;color:var(--ink);width:28%}
 .estats td.v span{display:inline-block;min-width:44px;padding:2px 10px;border-radius:999px;text-align:center}
 .estats td.v.best span{background:var(--bg);color:var(--c)}
-#endS{color:var(--muted);margin:8px 18px 12px;font-size:14.5px}
+#endS{color:#334155;margin:8px 18px 12px;font-size:14.5px;background:#f1f5f9;border-radius:10px;padding:10px 12px;line-height:1.45}
 .endbox .row{padding:0 18px 18px}
 /* rules */
 .rules{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -455,6 +455,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 </div>
 
 <!-- results -->
+<div class="modal hidden" id="whyM" style="background:rgba(15,23,42,.28)"><div class="mbox" style="max-width:460px;text-align:center"><div id="whyI" style="font-size:44px;line-height:1"></div><h2 id="whyT" style="margin:10px 0 6px"></h2><p id="whyX" style="color:var(--muted);line-height:1.5;margin:0 0 10px"></p><div id="whyS" style="font-weight:800;font-size:17px;margin:4px 0 16px"></div><button class="btn primary" id="whyGo" style="min-width:180px">See results</button></div></div>
 <div class="modal hidden" id="endM"><div class="mbox endbox">
   <div class="endhead" id="endHead"></div>
   <div class="endteams" id="endTeams"></div>
@@ -601,12 +602,12 @@ function renderBanner(){if(!G)return;const t=TEAM[G.side],lim=limNow();
 function mcard(i){const t=TEAM[i],turn=G.side===i&&G.phase!=='over'&&G.phase!=='idle',lim=limNow(),cpu=G.cfg.cpu&&i===1;
   return`<div class="mcard ${turn?'turn':''}" style="--c:${t.c};--g:${t.g};--d:${t.d}"><div class="nm"><span class="dot"></span>${NAMES[i]}${cpu?' (Computer)':''}</div>
   ${turn?`<div class="yt"><span>${G.turnKind==='ans'?'ANSWERING':'YOUR TURN'}</span>${lim&&!cpu?ringSVG(G.turnLeft,lim,'#fff',44):''}</div>`:''}
-  <div class="sc">${fmt(G.score[i])}</div><div class="ln">${count(G.b,i)} tiles left · ${G.caps[i].length} capture${G.caps[i].length===1?'':'s'}</div>
+  <div class="sc">${fmt(G.score[i])}</div><div class="ln">${count(G.b,i)} tile${count(G.b,i)===1?'':'s'} left · ${G.caps[i].length} capture${G.caps[i].length===1?'':'s'}</div>
   <div class="ln">Missed turns: ${[0,1].map(k=>`<span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-left:3px;vertical-align:-1px;background:${k<(G.miss?G.miss[i]:0)?'#d9433a':'rgba(160,172,187,.45)'}"></span>`).join('')}</div>
   <span class="mclock">⏱ ${G.cfg.time>0?mmss(Math.max(0,G.matchLeft)):'No limit'}</span></div>`;}
 function renderMirror(){if(!G||!MIRROR)return;$('mR').innerHTML=mcard(0);$('mB').innerHTML=mcard(1);}
 function render(){if(!G)return;renderBanner();
-  $('sb').innerHTML=[0,1].map(i=>`<div class="team ${i===G.side&&G.phase!=='over'?'cur':''}" style="color:${TEAM[i].c}"><div class="nm"><span class="dot" style="background:${TEAM[i].c}"></span>${NAMES[i]}${G.cfg.cpu&&i===1?' (Computer)':''}</div><div class="sc">${fmt(G.score[i])}</div><div class="ch">${count(G.b,i)} tiles left · ${G.caps[i].length} capture${G.caps[i].length===1?'':'s'}</div><div class="ch" title="Missed turns">Missed turns: ${[0,1].map(k=>`<span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-left:3px;vertical-align:-1px;background:${k<(G.miss?G.miss[i]:0)?'#d9433a':'#dde5ee'}"></span>`).join('')}</div><div class="tray">${G.caps[i].map(()=>`<i style="background:${TEAM[1-i].c}"></i>`).join('')}</div></div>`).join('');
+  $('sb').innerHTML=[0,1].map(i=>`<div class="team ${i===G.side&&G.phase!=='over'?'cur':''}" style="color:${TEAM[i].c}"><div class="nm"><span class="dot" style="background:${TEAM[i].c}"></span>${NAMES[i]}${G.cfg.cpu&&i===1?' (Computer)':''}</div><div class="sc">${fmt(G.score[i])}</div><div class="ch">${count(G.b,i)} tile${count(G.b,i)===1?'':'s'} left · ${G.caps[i].length} capture${G.caps[i].length===1?'':'s'}</div><div class="ch" title="Missed turns">Missed turns: ${[0,1].map(k=>`<span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-left:3px;vertical-align:-1px;background:${k<(G.miss?G.miss[i]:0)?'#d9433a':'#dde5ee'}"></span>`).join('')}</div><div class="tray">${G.caps[i].map(()=>`<i style="background:${TEAM[1-i].c}"></i>`).join('')}</div></div>`).join('');
   let h='';if(G.sel>=0){h+=`<rect x="${PX(G.sel%8)+2}" y="${PY(G.sel>>3)+2}" width="${CS-4}" height="${CS-4}" fill="none" stroke="#5ef0b8" stroke-width="4" rx="6"/>`;
     G.mv.forEach(m=>{const x=m.t%8,y=m.t>>3;if(m.c<0)h+=`<circle cx="${PX(x)+30}" cy="${PY(y)+30}" r="10" fill="#5ef0b8" class="pulse"/>`;else{h+=`<circle cx="${PX(x)+30}" cy="${PY(y)+30}" r="22" fill="none" stroke="#ff8a7a" stroke-width="4" class="pulse"/><circle cx="${PX(x)+30}" cy="${PY(y)+30}" r="7" fill="#ff8a7a"/><rect x="${PX(m.c%8)+3}" y="${PY(m.c>>3)+3}" width="${CS-6}" height="${CS-6}" rx="8" fill="none" stroke="#ff8a7a" stroke-width="3" stroke-dasharray="6 4"/>`;}});}
   $('hl').innerHTML=h;let s='';G.b.forEach((p,i)=>{if(p)s+=chipSVG(p,PX(i%8)+30,PY(i>>3)+30,'c'+i);});$('pcs').innerHTML=s;
@@ -625,11 +626,11 @@ function newGame(cfg){liveStop();LV=cfg.lv;VARS=cfg.vars||2;MIRROR=!!cfg.mirror;
   $('msg').style.removeProperty('--lc');$('msg').innerHTML='<div class="lc-empty">No captures yet. The working for each capture will show here.</div>';drawStatic();SND.whistle();announce(`Level ${LV} (${L().name}). ${NAMES[0]} moves first. Good luck!`);startTurn(true);
   clearInterval(timerId);lastTick=performance.now();timerId=setInterval(tick,250);if(cfg.live)liveStart();}
 function startTurn(first){G.turnKind='move';G.turnLeft=limNow();G.sel=-1;G.mv=[];
-  if(count(G.b,G.side)===0)return finish(`${NAMES[G.side]} has no tiles left.`);
-  if(!legal(G.b,G.side).length)return finish(`${NAMES[G.side]} cannot move.`);
+  if(count(G.b,G.side)===0){G.stopWhy={t:`${NAMES[G.side]} has no tiles left`,x:`All of ${NAMES[G.side]}’s tiles have been captured, so ${NAMES[G.side]} cannot play any more. The game ends here and the points decide the winner.`,s:G.side,i:'⭕'};return finish(G.stopWhy.t+'.');}
+  if(!legal(G.b,G.side).length){G.stopWhy={t:`${NAMES[G.side]} cannot move`,x:`Every one of ${NAMES[G.side]}’s tiles is blocked (marked in red): no tile has an empty square to move to, and no tile can make a capture. When a player cannot move, the game ends and the points decide the winner.`,s:G.side,i:'🚫',stuck:1};return finish(G.stopWhy.t+'.');}
   G.phase='select';G.turnTok=(G.turnTok||0)+1;if(!first)announce(`${NAMES[G.side]} to move.`);render();if(ROOM.role==='host')ghostKick();
   if(G.cfg.cpu&&G.side===1){G.phase='cpu';setTimeout(cpuMove,900);}}
-function cpuMove(){if(!G||G.phase!=='cpu')return;if(G.paused){setTimeout(cpuMove,500);return;}const m=chooseSmart(G.b,1);if(!m)return finish(`${NAMES[1]} cannot move.`);G.phase='select';play(m);}
+function cpuMove(){if(!G||G.phase!=='cpu')return;if(G.paused){setTimeout(cpuMove,500);return;}const m=chooseSmart(G.b,1);if(!m){G.stopWhy={t:`${NAMES[1]} cannot move`,x:`Every one of ${NAMES[1]}’s tiles is blocked (marked in red): no tile has an empty square to move to, and no tile can make a capture. When a player cannot move, the game ends and the points decide the winner.`,s:1,i:'🚫',stuck:1};return finish(G.stopWhy.t+'.');}G.phase='select';play(m);}
 function tick(){const now=performance.now(),dt=(now-lastTick)/1000;lastTick=now;if(!G||G.paused||G.confirming||G.phase==='over'||G.phase==='idle')return;
   if(G.cfg.time>0){G.matchLeft-=dt;if(G.matchLeft<=0){G.matchLeft=0;return finish('Full time!');}}
   const lim=limNow(),cpu=G.cfg.cpu&&G.side===1;
@@ -637,7 +638,7 @@ function tick(){const now=performance.now(),dt=(now-lastTick)/1000;lastTick=now;
     if(after!==before&&after<=5&&after>0)SND.tick();
     if(after===10&&before===11)announce(`10 seconds left, ${NAMES[G.side]}!`,'warn');
     if(G.turnLeft<=0){G.turnLeft=0;if(G.turnKind==='move'&&G.phase==='select'){const sd=G.side;G.miss[sd]++;G.score[sd]-=5;SND.whistle();G.log.push(`<b style="color:${TEAM[sd].c}">${NAMES[sd]}</b> · did not move in time · <b>−5 pts</b> (missed turn ${G.miss[sd]})`);
-      if(G.miss[sd]>2)return finish(`${NAMES[sd]} did not move 3 times, so ${NAMES[1-sd]} wins the match.`,1-sd);
+      if(G.miss[sd]>2){G.stopWhy={t:`${NAMES[sd]} missed 3 turns`,x:`${NAMES[sd]} did not move in time 3 times. The rule is that 3 missed turns lose the match, so ${NAMES[1-sd]} wins, whatever the points.`,s:sd,i:'⏱'};return finish(`${NAMES[sd]} did not move 3 times, so ${NAMES[1-sd]} wins the match.`,1-sd);}
       announce(`Time! ${NAMES[sd]} did not move: <b>−5 points</b> and the turn passes. Missed turn ${G.miss[sd]} of 2${G.miss[sd]===2?': next time the match is lost!':'.'}`,'bad');G.side=1-sd;startTurn(true);return;}
       if(G.turnKind==='ans'&&G.calcCb){const cb=G.calcCb;G.calcCb=null;$('calcM').classList.add('hidden');cb(false,'time');return;}}}
   renderBanner();if(G.turnKind==='ans'){const cr=$('calcRing');if(cr)cr.innerHTML=lim?ringSVG(G.turnLeft,lim,'#fff',52):'';}}
@@ -653,10 +654,13 @@ function animate(m,done0){let fin=false;const done=()=>{if(fin)return;fin=true;d
     if(m.c>=0&&k>.5){const c=$('c'+m.c);if(c)c.style.opacity=String(Math.max(0,1-(k-.5)*2));}if(k<1&&!fin)requestAnimationFrame(st);else done();})(t0);setTimeout(done,dur+300);}
 function workHTML(cv){let w=`Landing square: <b>${cv.op}</b>, x = <b>${cv.x}</b>${VARS===2?`, y = <b>${cv.y}</b>`:''} <span style="color:${TEAM[cv.s].c}">(${NAMES[cv.s]} numbers)</span><br>Step 1: ${step1Work(cv.op,cv.A,cv.B,cv.R)}<br>Step 2: ${step2Work(cv.R,cv.x,cv.y)}`;
   if(cv.mult>1)w+=`<br>King bonus: ${par(cv.base)} × ${cv.mult} = <b>${fmt(cv.v)}</b>`;return w;}
+function typedLine(t,cv){if(!t)return'';if(t.sk)return'<div class="lc-s" style="color:#c0392b"><i>TYPED</i>Skipped</div>';
+  const c=(ok,x)=>`<b style="color:${ok?'#15935a':'#c0392b'}">${x}${ok?' ✓':' ✗'}</b>`;
+  return`<div class="lc-s"><i>TYPED</i>${c(t.s1,t.P)} → ${t.v===null?'—':c(t.s2,fmt(t.v))}</div>${t.s1&&t.s2?'':'<div class="lc-s" style="margin-top:5px"><i>CORRECT WORKING</i></div>'}`;}
 function showLast(cv,side,mover,cap,ok,pts){const el=$('msg');el.style.setProperty('--lc',TEAM[side].c);
   const xy=VARS===2?`x = ${cv.x}, y = ${cv.y}`:`x = ${cv.x}`;const sub=step2Work(cv.R,cv.x,cv.y).replace(/^[^:]*:\s*/,'');
   el.innerHTML=`<div class="lc-h"><span><small>LAST CAPTURE</small><br><span style="color:${TEAM[side].c}">${NAMES[side]}</span>: ${mover} captured ${cap}</span><span class="lc-pts" style="color:${ok?'#15935a':'#c0392b'}">${ok?sgn(pts):fmt(pts)}</span></div>
-  <div class="lc-s"><i>STEP 1</i>(${fmtP(cv.A)}) ${cv.op} (${fmtP(cv.B)}) = <b>${fmtP(cv.R)}</b></div>
+  ${typedLine(G.lastTyped,cv)}<div class="lc-s"><i>STEP 1</i>(${fmtP(cv.A)}) ${cv.op} (${fmtP(cv.B)}) = <b>${fmtP(cv.R)}</b></div>
   <div class="lc-s"><i>STEP 2</i>${xy} → ${sub}${cv.mult>1?` × ${cv.mult} = <b>${fmt(cv.v)}</b>`:''}</div>${ok?'':`<div class="lc-s" style="color:#c0392b">Wrong answer → ${fmt(pts)} points</div>`}`;}
 function play(m){const side=G.side;if(ROOM.role==='host'){ROOM.lastMove={f:m.f,t:m.t,c:m.c,n:++ROOM.moveN};roomSend(true);}G.hist.push(snapshot());if(G.hist.length>60)G.hist.shift();
   const cv=m.c>=0?capValue(G.b,m):null,mover=fmtP(chip(G.b[m.f])),cap=m.c>=0?fmtP(chip(G.b[m.c])):'',capPiece=m.c>=0?{...G.b[m.c]}:null;
@@ -673,12 +677,18 @@ function play(m){const side=G.side;if(ROOM.role==='host'){ROOM.lastMove={f:m.f,t
       if(promo)SND.king();G.turnKind='move';render();G.side=1-side;setTimeout(()=>{if(G.phase!=='over')startTurn(true);},ok||!human?250:600);};
     if(G.cfg.check&&human){askAnswer(cv,side,fin);}
     else fin(true);});}
-function finish(reason,forced){if(!G||G.phase==='over')return;G.phase='over';clearInterval(timerId);SND.final();$('calcM').classList.add('hidden');
-  const [r,b]=G.score;const w=forced!==undefined?forced:r===b?-1:r>b?0:1;announce(`Full time. ${w<0?'It’s a draw!':NAMES[w]+' wins!'}`,'good');
+function showWhy(w){$('whyI').textContent=w.i||'🏁';$('whyT').textContent=w.t;$('whyX').textContent=w.x;
+  $('whyS').innerHTML=(G&&G.score?`<span style="color:${TEAM[0].c}">${NAMES[0]} ${fmt(G.score[0])}</span> · <span style="color:${TEAM[1].c}">${NAMES[1]} ${fmt(G.score[1])}</span>`:'')+(w.w!==undefined?`<div style="margin-top:6px;font-size:20px">${w.w<0?'It’s a draw!':`<span style="color:${TEAM[w.w].c}">${NAMES[w.w]} wins!</span>`}</div>`:'');$('whyM').classList.remove('hidden');}
+function markStuck(s){if(!G||$('hl').innerHTML.includes('e11d48'))return;let h='';for(let i=0;i<64;i++){const p=G.b[i];if(p&&p.s===s)h+=`<circle cx="${PX(i%8)+30}" cy="${PY(i>>3)+30}" r="28" fill="none" stroke="#e11d48" stroke-width="3" stroke-dasharray="6 4"/>`;}$('hl').insertAdjacentHTML('beforeend',h);}
+function endInfo(reason){if(reason==='Full time!')return{t:'Time is up',x:'The match clock reached 0:00, so the match is over. The team with more points wins.',i:'⏱'};
+  if(reason==='The referee ended the match.')return{t:'The referee ended the match',x:'The match was stopped with the End button. The team with more points at that moment wins.',i:'🏁'};
+  return{t:'Match over',x:String(reason||''),i:'🏁'};}
+function finish(reason,forced){if(!G||G.phase==='over')return;G.phase='over';if(!G.stopWhy)G.stopWhy=endInfo(reason);clearInterval(timerId);SND.final();$('calcM').classList.add('hidden');
+  const [r,b]=G.score;const w=forced!==undefined?forced:r===b?-1:r>b?0:1;G.stopWhy.w=w;announce(`${G.stopWhy.t}. ${w<0?'It’s a draw!':NAMES[w]+' wins!'}`,'good');
   $('endHead').style.background=w<0?'linear-gradient(120deg,#1f2d3d,#3a4a60)':`linear-gradient(120deg,${TEAM[w].d},${TEAM[w].c})`;
   const crownW='<svg viewBox="0 0 58 44" width="58" height="44"><path d="M4 36 L1 9 L16 21 L29 2 L42 21 L57 9 L54 36 Z" fill="#fff"/><rect x="5" y="38" width="48" height="6" rx="3" fill="#fff"/></svg>';
   const by=w<0?'Same score':`by ${Math.abs(r-b)} point${Math.abs(r-b)===1?'':'s'}`;
-  $('endHead').innerHTML=`<div class="eh-top">FULL TIME · LEVEL ${LV} · ${L().name.toUpperCase()}</div><div class="eh-crown">${crownW}</div><b>${w<0?'It’s a draw!':NAMES[w]+' wins!'}</b><div class="eh-by">${forced!==undefined?'':by}</div>`;
+  $('endHead').innerHTML=`<div class="eh-top">${G.stopWhy&&G.stopWhy.t!=='Time is up'?'MATCH OVER':'FULL TIME'} · LEVEL ${LV} · ${L().name.toUpperCase()}</div><div class="eh-crown">${crownW}</div><b>${w<0?'It’s a draw!':NAMES[w]+' wins!'}</b><div class="eh-by">${forced!==undefined?'':by}</div>`;
   const card=i=>`<div class="ec ${w===i?'win':''}" style="--c:${TEAM[i].c}">${w===i?'<div class="rib">WINNER</div>':''}<div class="n"><i></i>${NAMES[i]}${G.cfg.cpu&&i===1?' (Computer)':''}</div><div class="s">${fmt(G.score[i])}</div><div class="p">POINTS</div></div>`;
   const S=[0,1].map(i=>{const st=G.st[i],tot=st.ok+st.bad;return{cap:G.caps[i].length,ok:st.ok,okT:`${st.ok}${tot?' / '+tot:''}`,acc:tot?Math.round(100*st.ok/tot):-1,best:st.best,kings:st.kings,kcap:st.kcap,miss:G.miss[i],tiles:count(G.b,i)};});
   const row=(lab,key,show,low)=>{const a=S[0][key],c=S[1][key];const ok=v=>v!==null&&v!==-1;let wn=-1;if(ok(a)&&ok(c)&&a!==c)wn=(low?a<c:a>c)?0:1;else if(ok(a)&&!ok(c))wn=low?-1:0;else if(!ok(a)&&ok(c))wn=low?-1:1;
@@ -686,10 +696,10 @@ function finish(reason,forced){if(!G||G.phase==='over')return;G.phase='over';cle
   $('endTeams').innerHTML=`<div class="ecards">${card(0)}<div class="evs">VS</div>${card(1)}</div><table class="estats">
     ${row('Captures','cap',t=>t.cap)}${row('Correct answers','ok',t=>t.okT)}${row('Accuracy','acc',t=>t.acc<0?'—':t.acc+'%')}${row('Best capture','best',t=>t.best===null?'—':fmt(t.best)+' pts')}
     ${row('Kings made','kings',t=>t.kings)}${row('Kings captured','kcap',t=>t.kcap)}${row('Missed turns','miss',t=>t.miss,true)}${row('Tiles left','tiles',t=>t.tiles)}</table>`;
-  $('endS').innerHTML=reason;$('endM').classList.remove('hidden');render();liveSend(true);roomSend(true);if(!$('scoreM').classList.contains('hidden'))renderScoreboard();}
+  $('endS').innerHTML=G.stopWhy?`<b>Why the game ended: ${G.stopWhy.t}.</b> ${G.stopWhy.x}`:reason;if(G.stopWhy)showWhy(G.stopWhy);else $('endM').classList.remove('hidden');render();if(G.stopWhy&&G.stopWhy.stuck)markStuck(G.stopWhy.s);liveSend(true);roomSend(true);if(!$('scoreM').classList.contains('hidden'))renderScoreboard();}
 
 /* calculation window: two steps on a tap pad (or a real keyboard) */
-function openCalc(cv,side,cb){G.calcCb=cb;G.curCv=cv;$('calcM').querySelector('.mbox').classList.toggle('flip',MIRROR&&side===1);
+function openCalc(cv,side,cb){G.calcCb=cb;G.curCv=cv;G.lastTyped=null;$('calcM').querySelector('.mbox').classList.toggle('flip',MIRROR&&side===1);
   const chipH=(A,s)=>`<div class="chipx" style="background:radial-gradient(circle at 35% 30%,${TEAM[s].g},${TEAM[s].d})">${fmtP(A)}</div>`;
   $('calcHead').style.background=`linear-gradient(120deg,${TEAM[side].d},${TEAM[side].c})`;
   $('calcHead').innerHTML=`<div><b>CAPTURE!</b><span>${NAMES[side]}, work it out</span></div><div id="calcRing"></div>`;
@@ -706,9 +716,9 @@ function openCalc(cv,side,cb){G.calcCb=cb;G.curCv=cv;$('calcM').querySelector('.
   const toPoly=()=>{const r=[0,0,0,0,0,0];IDX.forEach((ix,k)=>{const v=cells[k];r[ix]=v===''||v==='-'?0:+v;});return r;};
   const cellH=k=>`<div class="cwrap"><div class="cell ${k===cur?'on':''}" data-cell="${k}">${show(cells[k])}</div><div class="celllab">${NAME[IDX[k]]}</div></div>`;
   const rowH=ks=>`<div class="pbox" style="margin-bottom:6px">${ks.map((k,j)=>cellH(k)+(IDX[k]!==0?`<span class="var">${NAME[IDX[k]]}</span>`:'')+(j<ks.length-1?'<span class="plus">+</span>':'')).join('')}</div>`;
-  const kbd='<div class="hint">Tap a box and use the pad, or type on your keyboard: numbers, <b>−</b> for negative, <b>Tab</b>/arrows to change box, <b>Enter</b> to continue.</div>';
+  const kbd='<div class="hint">Tap a box and use the pad, or just type the answer on your keyboard, e.g. <b>-3x - 2</b>, then <b>Enter</b>.</div>';
   const draw=()=>{if(step===1){const rows=IDX.length<=3?[IDX.map((_,k)=>k)]:[[0,1,2],[3,4,5]];
-      body.innerHTML=`<div class="cgrid"><div class="cleft">${tracker('on','')}<div class="q">(${fmtP(cv.A)}) ${cv.op} (${fmtP(cv.B)}) = ?</div>${rows.map((r,ri)=>(ri?'<div style="text-align:center;color:#a0acbb;font-weight:800;font-size:22px;margin:-4px 0 2px">+</div>':'')+rowH(r)).join('')}${kbd}</div>${pad('Next ▶')}</div>`;}
+      body.innerHTML=`<div class="cgrid"><div class="cleft">${tracker('on','')}<div class="q">(${fmtP(cv.A)}) ${cv.op} (${fmtP(cv.B)}) = ?</div><div id="typedBuf" style="font-size:13px;color:var(--muted);min-height:16px;margin:0 0 4px"></div>${rows.map((r,ri)=>(ri?'<div style="text-align:center;color:#a0acbb;font-weight:800;font-size:22px;margin:-4px 0 2px">+</div>':'')+rowH(r)).join('')}${kbd}</div>${pad('Next ▶')}</div>`;}
     else{body.innerHTML=`<div class="cgrid"><div class="cleft">${tracker('done','on')}<div class="q">Put x = ${cv.x}${VARS===2?` and y = ${cv.y}`:''} into <span style="color:var(--acc)">${fmtP(toPoly())}</span>${cv.mult>1?`, then × ${cv.mult}`:''}</div><div class="pbox"><span class="var" style="margin:0">Points =</span><div class="cell on" style="min-width:170px">${show(val)}</div></div>${kbd}</div>${pad('✓ Check')}</div>`;}};
   const edit=(s,k)=>{if(/\d/.test(k)){if(s.replace('-','').length<5)s=(s==='0'?'':s==='-0'?'-':s)+k;}else if(k==='⌫')s=s.slice(0,-1);else if(k==='±')s=s.startsWith('-')?s.slice(1):'-'+s;else if(k==='C')s='';return s;};
   const typHook=()=>{if(window.onCalcTyping)window.onCalcTyping({step,poly:fmtP(toPoly()),pts:val.replace('-','−')});};
@@ -718,18 +728,29 @@ function openCalc(cv,side,cb){G.calcCb=cb;G.curCv=cv;$('calcM').querySelector('.
     if(k==='NEXT'||k==='PREV'){if(step===1){cur=(cur+(k==='NEXT'?1:IDX.length-1))%IDX.length;draw();}return;}
     if(k==='GO'){if(step===1){const P=toPoly();s1ok=P.every((v,i)=>v===P6(cv.R)[i]);step=2;draw();typHook();return;}if(val===''||val==='-')return;return result(false);}
     if(step===1)cells[cur]=edit(cells[cur],k);else val=edit(val,k);draw();typHook();};
-  G.calcKey=handle;
-  body.onclick=e=>{const c=e.target.closest('[data-cell]');if(c){cur=+c.dataset.cell;draw();return;}const b=e.target.closest('button');if(!b)return;handle(b.dataset.k);};
+  G.calcKey=handle;let buf='';
+  const parseExpr=t=>{const r=[0,0,0,0,0,0];const T=t.replace(/\s+/g,'').replace(/X/g,'x').replace(/Y/g,'y').replace(/²/g,'^2').replace(/yx/g,'xy');
+    const re=/([+-]?)(\d*)(x\^2|y\^2|xy|x|y)?/g;let m;while((m=re.exec(T))&&m[0]!==''){const sg=m[1]==='-'?-1:1,var_=m[3]||'';if(m[2]===''&&!var_){continue;}
+      const c=m[2]===''?1:+m[2],ix={'':0,'x':1,'y':2,'x^2':3,'xy':4,'y^2':5}[var_];r[ix]+=sg*c;}return r;};
+  window.calcPeek=()=>({step,done});
+  window.calcBuf0=()=>{buf='';};
+  window.calcExpr=k=>{if(G.paused||G.confirming||done||step!==1)return;const nx=k==='Backspace'?buf.slice(0,-1):buf+k;
+    const flat=nx.replace(/\s/g,'');
+    if(!/[xy]/i.test(flat)&&!/\d[+-]/.test(flat)){buf=nx;const m=/^\d$/.test(k)?k:k==='-'?'±':k==='Backspace'?'⌫':null;if(m)handle(m);return;}
+    buf=nx;const r=parseExpr(buf);cells=IDX.map(ix=>r[ix]?String(r[ix]):'');
+    draw();const tb=$('typedBuf');if(tb)tb.textContent='You typed: '+buf.replace(/-/g,'−');if(window.onCalcTyping)window.onCalcTyping({step,poly:fmtP(toPoly()),pts:''});};
+  body.onclick=e=>{buf='';const c=e.target.closest('[data-cell]');if(c){cur=+c.dataset.cell;draw();return;}const b=e.target.closest('button');if(!b)return;handle(b.dataset.k);};
   function result(skipped){done=true;const v2=+val,s2ok=s1ok&&v2===cv.v,ok=!skipped&&s2ok;body.dataset.ok=ok?'1':'0';const P=toPoly();
     body.innerHTML=`${tracker(skipped?'fail':s1ok?'done':'fail',skipped?'fail':s2ok?'done':'fail')}
     ${skipped?'<div class="q" style="color:#c0392b">Skipped = wrong answer</div>':`<div class="rcards"><div class="rcard ${s1ok?'ok':'no'}"><small>STEP 1 · POLYNOMIAL</small><b>${fmtP(P)}</b><div class="r">${s1ok?'<span class="good">✓ Correct</span>':`<span class="bad">✗</span> Correct: <b style="font-size:15px">${fmtP(cv.R)}</b>`}</div></div><div class="rcard ${s2ok?'ok':'no'}"><small>STEP 2 · POINTS</small><b>${fmt(v2)}</b><div class="r">${s2ok?'<span class="good">✓ Correct</span>':`<span class="bad">✗</span> Correct: <b style="font-size:15px">${fmt(cv.v)}</b>`}</div></div></div>`}
     <div class="work">${workHTML(cv)}</div><div class="ptsbadge" style="color:${ok?'#15935a':'#c0392b'}">${ok?`${sgn(cv.v)} points`:`${fmt(wrongPts(cv.v))} points`}</div>${ok?'':`<div class="hint" style="margin:-6px 0 12px">Wrong answer: −5${cv.v<0?`, and the negative points (${fmt(cv.v)}) still count`:''}.</div>`}<div class="padact"><button class="btn primary" style="width:100%;font-size:17px;padding:14px;background:${TEAM[side].c}" data-k="DONE">Continue ▶ <small style="opacity:.8">(Enter)</small></button></div>`;
-    if(ok)SND.correct();else SND.wrong();G.turnKind='done';if(window.onCalcResult)window.onCalcResult(ok);const cr=$('calcRing');if(cr)cr.innerHTML='';}
+    G.lastTyped={P:fmtP(P),Pa:P,v:skipped?null:v2,s1:s1ok,s2:s2ok,sk:!!skipped};if(ok)SND.correct();else SND.wrong();G.turnKind='done';if(window.onCalcResult)window.onCalcResult(ok);const cr=$('calcRing');if(cr)cr.innerHTML='';}
   draw();$('calcM').classList.remove('hidden');}
 document.addEventListener('keydown',e=>{if(!$('confM').classList.contains('hidden')){if(e.key==='Escape'){e.preventDefault();closeConfirm(false);}else if(e.key==='Enter'){e.preventDefault();closeConfirm(true);}return;}if(!G||!G.calcKey||$('calcM').classList.contains('hidden'))return;
-  const k=e.key;let m=null;
+  const k=e.key;let m=null;const pk=window.calcPeek&&window.calcPeek();
+  if(pk&&pk.step===1&&!pk.done&&window.calcExpr&&(/^[0-9xXyY+\-^²]$/.test(k)||k==='−'||k==='Backspace'||k===' ')){e.preventDefault();window.calcExpr(k==='−'?'-':k);return;}
   if(/^[0-9]$/.test(k))m=k;else if(k==='-'||k==='−'||k==='_'||k==='+'&&false)m='±';else if(k==='Backspace')m='⌫';else if(k==='Delete'||k==='Escape')m='C';
-  else if(k==='Enter')m='GO';else if(k==='Tab')m=e.shiftKey?'PREV':'NEXT';else if(k==='ArrowRight'||k==='ArrowDown')m='NEXT';else if(k==='ArrowLeft'||k==='ArrowUp')m='PREV';
+  else if(k==='Enter')m='GO';else if(k==='Tab'){m=e.shiftKey?'PREV':'NEXT';if(window.calcBuf0)window.calcBuf0();}else if(k==='ArrowRight'||k==='ArrowDown')m='NEXT';else if(k==='ArrowLeft'||k==='ArrowUp')m='PREV';
   if(m){e.preventDefault();G.calcKey(m);}});
 
 /* ================= LIVE VIEW (QR code for judges) =================
@@ -772,7 +793,7 @@ function liveState(){if(!G)return null;return{t:'state',LV,VARS,NAMES,b:G.b,side
   cfg:{cpu:G.cfg.cpu,time:G.cfg.time,turn:G.cfg.turn||0,check:G.cfg.check},score:G.score,caps:G.caps.map(a=>a.length),miss:G.miss,log:G.log.slice(-30),paused:G.paused,
   ref:{cls:$('ref').className,ic:$('refIc').innerHTML,tx:$('refTx').innerHTML},msg:{html:$('msg').innerHTML,lc:$('msg').style.getPropertyValue('--lc')},
   ans:G.turnKind==='ans'&&G.curCv?{A:fmtP(G.curCv.A),B:fmtP(G.curCv.B),op:G.curCv.op,x:G.curCv.x,y:G.curCv.y,mult:G.curCv.mult}:null,
-  end:G.phase==='over'?{head:$('endHead').innerHTML,bg:$('endHead').style.background,teams:$('endTeams').innerHTML,why:$('endS').innerHTML}:null};}
+  end:G.phase==='over'?{head:$('endHead').innerHTML,bg:$('endHead').style.background,teams:$('endTeams').innerHTML,why:$('endS').innerHTML,stop:G.stopWhy||null}:null};}
 function liveSend(force){if(WATCH||!LIVE.c||!LIVE.c.connected||!G)return;const now=performance.now();if(!force&&now-LIVE.last<700)return;LIVE.last=now;
   try{LIVE.c.publish(TOPIC(LIVE.id)+'/state',JSON.stringify(liveState()),{retain:true});}catch(e){}}
 $('liveBtn').onclick=()=>{$('liveM').classList.remove('hidden');if(!LIVE.c){if(G&&G.phase!=='idle'){G.cfg.live=true;liveStart();}else liveSay('Start a match first. The code appears when the match starts.',true);}};
@@ -850,7 +871,10 @@ function hostMsg(d){if(!d||!d.id)return;if(d.t==='ping'){roomSend(true);return;}
   if(!p||!p.ok)return;p.last=Date.now();
   if(d.t==='move'){if(!G||G.phase!=='select'||!G.cfg.seats||G.cfg.seats[G.side]!==id||G.paused)return;
     const m=legal(G.b,G.side).find(x=>x.f===d.m.f&&x.t===d.m.t&&x.c===d.m.c);if(m)play(m);return;}
-  if(d.t==='ans'){if(ROOM.calc&&ROOM.calc.to===id&&d.seq===ROOM.calc.seq&&G&&G.calcCb){const cb=G.calcCb;G.calcCb=null;cb(!!d.ok,d.ok?'':'wrong');}return;}
+  if(d.t==='ans'){if(ROOM.calc&&ROOM.calc.to===id&&d.seq===ROOM.calc.seq&&G&&G.calcCb){const cv=ROOM.calc.cv;let ok=!!d.ok;
+      if(Array.isArray(d.Pa)){const Pa=P6(d.Pa.map(v=>+v||0)),v=d.v===null||d.v===undefined?null:+d.v,s1=Pa.every((x,i)=>x===P6(cv.R)[i]),s2=s1&&v===cv.v;
+        ok=!d.sk&&s2;G.lastTyped={P:fmtP(Pa),Pa,v,s1,s2,sk:!!d.sk};}
+      const cb=G.calcCb;G.calcCb=null;cb(ok,ok?'':'wrong');}return;}
   if(d.t==='typing'){if(ROOM.calc&&ROOM.calc.to===id&&d.seq===ROOM.calc.seq){ROOM.typing={step:d.step===2?2:1,poly:String(d.poly||'').slice(0,60),pts:String(d.pts||'').slice(0,12)};roomSend(true);}return;}
   if(d.t==='chat'){pushChat({n:p.name,x:String(d.x||'').slice(0,200)});return;}
   if(d.t==='react'){const e=String(d.e||'');if(['👍','😂','🎉','😮','👏'].includes(e))pushChat({n:p.name,e});return;}}
@@ -890,11 +914,11 @@ $('hideBtn').onclick=()=>{ROOM.hide=!ROOM.hide;$('hideBtn').classList.toggle('on
 // live typing: the answerer's boxes are shown to everyone while they type
 if(ROOM.role==='host'){window.onCalcTyping=t=>{ROOM.typing=t;roomSend(true);};
   window.onCapDone=(cv,side,mover,cap,ok,pts)=>{ROOM.typing=null;if(!G.capHist)G.capHist=[];
-    G.capHist.push({s:side,n:NAMES[side],mv:mover,cp:cap,op:cv.op,A:fmtP(cv.A),B:fmtP(cv.B),R:fmtP(cv.R),xy:VARS===2?`x = ${cv.x}, y = ${cv.y}`:`x = ${cv.x}`,sub:step2Work(cv.R,cv.x,cv.y).replace(/^[^:]*:\s*/,''),mult:cv.mult,v:cv.v,ok,pts});
+    G.capHist.push({s:side,n:NAMES[side],mv:mover,cp:cap,op:cv.op,A:fmtP(cv.A),B:fmtP(cv.B),R:fmtP(cv.R),xy:VARS===2?`x = ${cv.x}, y = ${cv.y}`:`x = ${cv.x}`,sub:step2Work(cv.R,cv.x,cv.y).replace(/^[^:]*:\s*/,''),mult:cv.mult,v:cv.v,ok,pts,ty:G.lastTyped?{P:G.lastTyped.P,v:G.lastTyped.v,s1:G.lastTyped.s1,s2:G.lastTyped.s2,sk:G.lastTyped.sk}:null});
     capHistUI(G.capHist);roomSend(true);};}
 function capHistUI(list){const el=$('capHist');if(!el)return;list=list||[];
   el.innerHTML=list.length?list.map((c,i)=>({c,i})).reverse().map(({c,i})=>`<div class="ch1" style="--lc:${TEAM[c.s].c}"><div class="h"><span>#${i+1} <span style="color:${TEAM[c.s].c}">${esc(c.n)}</span>: ${c.mv} captured ${c.cp}</span><b style="color:${c.ok?'#15935a':'#c0392b'}">${c.ok?sgn(c.pts):fmt(c.pts)}</b></div>
-    <div><i>STEP 1</i>(${c.A}) ${c.op} (${c.B}) = <b>${c.R}</b></div><div><i>STEP 2</i>${c.xy} → ${c.sub}${c.mult>1?` × ${c.mult} = <b>${fmt(c.v)}</b>`:''}</div>${c.ok?'':'<div style="color:#c0392b">✗ Wrong answer</div>'}</div>`).join(''):'<div style="color:var(--muted);font-size:13px">No captures yet.</div>';}
+    ${c.ty?(c.ty.sk?'<div style="color:#c0392b"><i>TYPED</i>Skipped</div>':`<div><i>TYPED</i><b style="color:${c.ty.s1?'#15935a':'#c0392b'}">${esc(c.ty.P)}${c.ty.s1?' ✓':' ✗'}</b> → ${c.ty.v===null?'—':`<b style="color:${c.ty.s2?'#15935a':'#c0392b'}">${fmt(c.ty.v)}${c.ty.s2?' ✓':' ✗'}</b>`}</div>`):''}<div><i>STEP 1</i>(${c.A}) ${c.op} (${c.B}) = <b>${c.R}</b></div><div><i>STEP 2</i>${c.xy} → ${c.sub}${c.mult>1?` × ${c.mult} = <b>${fmt(c.v)}</b>`:''}</div>${c.ok?'':'<div style="color:#c0392b">✗ Wrong answer</div>'}</div>`).join(''):'<div style="color:var(--muted);font-size:13px">No captures yet.</div>';}
 const tyHTML=ty=>ty?`<div class="ty">✎ Step 1: <b>${esc(ty.poly||'…')}</b>${ty.step===2?`<br>✎ Step 2: <b>${esc(ty.pts||'…')}</b>`:''}</div>`:'<div class="ty" style="color:var(--muted)">thinking…</div>';
 function roomState(){const g=G&&G.phase!=='idle'&&G.cfg&&G.cfg.seats?{...liveState(),sel:G.sel,mv:(G.mv||[]).map(m=>({t:m.t,c:m.c})),seats:G.cfg.seats,seatNames:G.cfg.seats.map(seatName)}:null;
   if(g){g.cfg.seats=G.cfg.seats;g.st=G.st;g.capHist=G.capHist||[];g.typing=G.phase==='calc'?ROOM.typing:null;}
@@ -907,7 +931,7 @@ function ansCardHost(){const wa=$('watchAns');if(!G||G.turnKind!=='ans'||!G.curC
   const cv=G.curCv;wa.classList.remove('hidden');wa.style.setProperty('--lc',TEAM[G.side].c);
   wa.innerHTML=`<small>${esc(NAMES[G.side]).toUpperCase()} IS ANSWERING</small>(${fmtP(cv.A)}) ${cv.op} (${fmtP(cv.B)}) = ?<br>x = ${cv.x}${VARS===2?`, y = ${cv.y}`:''}${cv.mult>1?` · King bonus × ${cv.mult}`:''}${tyHTML(ROOM.typing)}`;}
 /* a capture: who answers it? */
-function askAnswer(cv,side,fin){const owner=G.cfg.seats?G.cfg.seats[side]:'host';G.turnKind='ans';G.phase='calc';G.curCv=cv;
+function askAnswer(cv,side,fin){const owner=G.cfg.seats?G.cfg.seats[side]:'host';G.turnKind='ans';G.phase='calc';G.curCv=cv;G.lastTyped=null;
   if(owner==='host'&&GHOST.lv&&!GHOST.tap&&!padMode()){announce(`Capture! ${NAMES[side]}, work out the polynomial and the points.`);ghostAnswer(cv,side,fin);return;}
   ROOM.typing=null;if(owner==='host'||owner==='pad'||!ROOM.c){announce(`Capture! ${NAMES[side]}, work out the polynomial and the points.`);openCalc(cv,side,fin);return;}
   ROOM.typing=null;ROOM.calcSeq++;ROOM.calc={seq:ROOM.calcSeq,to:owner,side,cv};
@@ -989,13 +1013,13 @@ function clientApply(d){const g=d.game;
   // my capture: open the answer window on my device
   if(myAns&&(!ROOM.myCalc||ROOM.myCalc.seq!==d.calc.seq)){ROOM.myCalc={seq:d.calc.seq,done:false};const cv=d.calc.cv;
     let tyLast=0,tyT=null;window.onCalcTyping=t=>{const send=()=>{tyLast=Date.now();roomUp({t:'typing',seq:ROOM.myCalc&&ROOM.myCalc.seq,step:t.step,poly:t.poly,pts:t.pts});};clearTimeout(tyT);if(Date.now()-tyLast>350)send();else tyT=setTimeout(send,350);};
-    window.onCalcResult=ok=>{if(ROOM.myCalc&&!ROOM.myCalc.done){ROOM.myCalc.done=true;roomUp({t:'ans',seq:ROOM.myCalc.seq,ok});}};
+    window.onCalcResult=ok=>{if(ROOM.myCalc&&!ROOM.myCalc.done){ROOM.myCalc.done=true;const t=G.lastTyped||{};roomUp({t:'ans',seq:ROOM.myCalc.seq,ok,Pa:t.Pa||null,v:t.v===undefined?null:t.v,sk:!!t.sk});}};
     G.turnKind='ans';openCalc(cv,d.calc.side,()=>{});}
   if(ROOM.myCalc&&!ROOM.myCalc.done&&!$('calcM').classList.contains('hidden')){
     if(!myAns||d.calc.seq!==ROOM.myCalc.seq){ROOM.myCalc.done=true;$('calcM').classList.add('hidden');G.calcKey=null;announce('Time is up! Your answer was not sent.','bad');}
     else{const cr=$('calcRing'),lim=limNow();if(cr)cr.innerHTML=lim?ringSVG(g.turnLeft,lim,'#fff',52):'';}}
-  if(g.end){$('endHead').innerHTML=g.end.head;$('endHead').style.background=g.end.bg;$('endTeams').innerHTML=g.end.teams;$('endS').innerHTML=g.end.why;if(!ROOM.endShown){ROOM.endShown=true;$('endM').classList.remove('hidden');SND.final();}}
-  else{ROOM.endShown=false;$('endM').classList.add('hidden');}}
+  if(g.end){$('endHead').innerHTML=g.end.head;$('endHead').style.background=g.end.bg;$('endTeams').innerHTML=g.end.teams;$('endS').innerHTML=g.end.why;if(!ROOM.endShown){ROOM.endShown=true;if(g.end.stop){ROOM.endStop=g.end.stop;showWhy(g.end.stop);}else $('endM').classList.remove('hidden');SND.final();}}
+  else{ROOM.endShown=false;ROOM.endStop=null;$('endM').classList.add('hidden');$('whyM').classList.add('hidden');}}
 
 /* ---------- the teacher's secret computer player ----------
    Tap the crown logo 3 times → settings code: 12 = medium, 123 = hard, 0 = off. */
@@ -1050,7 +1074,7 @@ function ghostAnswer(cv,side,fin){GHOST.answering=true;
   const s1a=wait*rnd(.18,.28),s1b=wait*.6;tl.forEach((t,k)=>{const part=[0,0,0,0,0,0];tl.slice(0,k+1).forEach(([c,i])=>part[i]=c);show(s1a+(s1b-s1a)*(tl.length>1?k/(tl.length-1):0),{step:1,poly:fmtP(part),pts:''});});
   if(!tl.length)show(s1a,{step:1,poly:'0',pts:''});
   const ps=fmt(fv),s2a=wait*rnd(.74,.8),s2b=wait*.92;[...ps].forEach((ch,k)=>show(s2a+(s2b-s2a)*(ps.length>1?k/(ps.length-1):0),{step:2,poly:fmtP(fR),pts:ps.slice(0,k+1)}));
-  setTimeout(function go(){if(!G||G.calcCb!==cb)return;if(G.paused||G.confirming){setTimeout(go,600);return;}G.calcCb=null;cb(!wrong,wrong?'wrong':'');},wait*1000);}
+  setTimeout(function go(){if(!G||G.calcCb!==cb)return;if(G.paused||G.confirming){setTimeout(go,600);return;}G.calcCb=null;{const s1=P6(fR).every((x,i)=>x===P6(cv.R)[i]);G.lastTyped={P:fmtP(fR),Pa:P6(fR),v:fv,s1,s2:s1&&fv===cv.v,sk:false};}cb(!wrong,wrong?'wrong':'');},wait*1000);}
 /* hard: looks several moves ahead (alpha-beta search), assuming every answer is correct */
 function searchBest(b,S,scores,ms){const r=searchRank(b,S,scores,ms);return r.length?r[0].m:null;}
 function searchRank(b,S,scores,ms){const t0=performance.now();let up=false;
@@ -1095,7 +1119,7 @@ function ghostHint(){
   const h=GHOST.hint;if(!h||!GHOST.tap||!GHOST.lv||!G||G.turnTok!==h.tok||G.phase!=='select'||ROOM.role!=='host')return;
   const f=h.m.f,t=h.m.t,dot=(i,r)=>`<circle cx="${PX(i%8)+CS-9}" cy="${PY(i>>3)+CS-9}" r="${r}" fill="rgba(255,255,255,.75)" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`;
   $('hl').insertAdjacentHTML('beforeend',dot(f,4.5)+dot(t,4.5)+`<circle cx="${PX(t%8)+CS-9}" cy="${PY(t>>3)+CS-9}" r="1.8" fill="rgba(0,0,0,.55)"/>`);}
-{const _r0=render;render=function(){_r0();ghostHint();};}
+{const _r0=render;render=function(){_r0();ghostHint();if(G&&G.phase==='over'){const w=ROOM.role==='client'?ROOM.endStop:G.stopWhy;if(w&&w.stuck)markStuck(w.s);}};}
 /* remember how long each student takes per move */
 {const _s0=startTurn;startTurn=function(f){const r=_s0(f);if(G)G.turnT0=Date.now();return r;};}
 {const _p0=play;play=function(m){if(G&&G.cfg&&G.cfg.seats&&G.turnT0){const who=G.cfg.seats[G.side];
@@ -1170,6 +1194,7 @@ const matchOn=()=>G&&G.phase!=='over'&&G.phase!=='idle';
 $('pauseBtn').onclick=()=>{if(!G||G.phase==='over'||G.phase==='idle')return;G.paused=!G.paused;SND.whistle();announce(G.paused?'Match paused by the referee.':'Play resumes!',G.paused?'warn':'');render();};
 function penalty(i){if(!G||G.phase==='over'||G.phase==='idle')return;G.score[i]-=10;G.log.push(`<b style="color:${TEAM[i].c}">${NAMES[i]}</b> · referee penalty −10`);SND.whistle();announce(`Penalty! ${NAMES[i]} loses 10 points.`,'bad');render();}
 $('penR').onclick=()=>{if(matchOn())askConfirm(`Penalty for ${NAMES[0]}?`,`${NAMES[0]} will lose 10 points.`,'Give penalty',()=>penalty(0),'!');};$('penB').onclick=()=>{if(matchOn())askConfirm(`Penalty for ${NAMES[1]}?`,`${NAMES[1]} will lose 10 points.`,'Give penalty',()=>penalty(1),'!');};
+$('whyGo').onclick=()=>{$('whyM').classList.add('hidden');$('endM').classList.remove('hidden');};
 $('endBtn').onclick=()=>{if(matchOn())askConfirm('End the match now?','The match will finish and the team with more points wins.','End match',()=>finish('The referee ended the match.'),'🏁');};
 $('sndBtn').onclick=()=>{soundOn=!soundOn;initAudio();$('sndBtn').innerHTML=soundOn?'<span class="i">🔊</span>Sound':'<span class="i">🔇</span>Sound off';};
 $('sbBtn').onclick=()=>{renderScoreboard();$('scoreM').classList.remove('hidden');};$('closeSb').onclick=()=>$('scoreM').classList.add('hidden');
